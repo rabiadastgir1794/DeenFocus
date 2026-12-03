@@ -178,7 +178,7 @@ class AppLocalizationsRu extends AppLocalizations {
       'Это позволяет Deen Focus приостанавливать отвлекающие приложения во время намаза, сна и детского режима.';
 
   @override
-  String get screenTimeButton => 'Разрешить доступ к Экранному времени';
+  String get screenTimeButton => 'Продолжить';
 
   @override
   String get screenTimePrivacyNote =>
@@ -235,7 +235,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get screenTimeStep1Body =>
-      'Нажмите «Разрешить доступ к Экранному времени» — устройство покажет свой запрос разрешения.';
+      'Нажмите «Продолжить» — устройство покажет свой запрос разрешения.';
 
   @override
   String get screenTimeStep2Title => 'Нажмите Продолжить, затем Разрешить';
@@ -290,7 +290,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get screenTimeAndroidStep1Body =>
-      'Нажмите «Разрешить доступ к Экранному времени» — устройство откроет доступ к данным об использовании для Deen Focus.';
+      'Нажмите «Продолжить» — устройство откроет доступ к данным об использовании для Deen Focus.';
 
   @override
   String get screenTimeAndroidStep2Title => 'Включить спецвозможности';

@@ -447,7 +447,7 @@ abstract class AppLocalizations {
   /// No description provided for @screenTimeButton.
   ///
   /// In en, this message translates to:
-  /// **'Allow Screen Time Access'**
+  /// **'Continue'**
   String get screenTimeButton;
 
   /// No description provided for @screenTimePrivacyNote.
@@ -549,7 +549,7 @@ abstract class AppLocalizations {
   /// No description provided for @screenTimeStep1Body.
   ///
   /// In en, this message translates to:
-  /// **'Tap \'Allow Screen Time Access\' — your device will show its own permission sheet.'**
+  /// **'Tap \'Continue\' — your device will show its own permission sheet.'**
   String get screenTimeStep1Body;
 
   /// No description provided for @screenTimeStep2Title.
@@ -645,7 +645,7 @@ abstract class AppLocalizations {
   /// No description provided for @screenTimeAndroidStep1Body.
   ///
   /// In en, this message translates to:
-  /// **'Tap \'Allow Screen Time Access\' — your device will open Usage Access for Deen Focus.'**
+  /// **'Tap \'Continue\' — your device will open Usage Access for Deen Focus.'**
   String get screenTimeAndroidStep1Body;
 
   /// No description provided for @screenTimeAndroidStep2Title.

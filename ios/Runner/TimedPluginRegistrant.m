@@ -8,6 +8,18 @@
 #import "TimedPluginRegistrant.h"
 #import <CoreFoundation/CoreFoundation.h>
 
+#if __has_include(<firebase_core/FLTFirebaseCorePlugin.h>)
+#import <firebase_core/FLTFirebaseCorePlugin.h>
+#else
+@import firebase_core;
+#endif
+
+#if __has_include(<firebase_messaging/FLTFirebaseMessagingPlugin.h>)
+#import <firebase_messaging/FLTFirebaseMessagingPlugin.h>
+#else
+@import firebase_messaging;
+#endif
+
 #if __has_include(<audio_service/AudioServicePlugin.h>)
 #import <audio_service/AudioServicePlugin.h>
 #else
@@ -146,6 +158,13 @@ static void DeenFocusTimePlugin(NSString *name, void (^block)(void)) {
 + (void)registerWithRegistry:(NSObject<FlutterPluginRegistry> *)registry {
   CFAbsoluteTime all0 = CFAbsoluteTimeGetCurrent();
 
+  DeenFocusTimePlugin(@"FLTFirebaseCorePlugin", ^{
+    [FLTFirebaseCorePlugin registerWithRegistrar:[registry registrarForPlugin:@"FLTFirebaseCorePlugin"]];
+  });
+  DeenFocusTimePlugin(@"FLTFirebaseMessagingPlugin", ^{
+    [FLTFirebaseMessagingPlugin
+        registerWithRegistrar:[registry registrarForPlugin:@"FLTFirebaseMessagingPlugin"]];
+  });
   DeenFocusTimePlugin(@"AudioServicePlugin", ^{
     [AudioServicePlugin registerWithRegistrar:[registry registrarForPlugin:@"AudioServicePlugin"]];
   });

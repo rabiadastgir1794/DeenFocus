@@ -179,7 +179,7 @@ class AppLocalizationsHi extends AppLocalizations {
       'इसी से Deen Focus सलाह, नींद के समय और चाइल्ड मोड के दौरान ध्यान भटकाने वाले ऐप्स को रोकता है।';
 
   @override
-  String get screenTimeButton => 'स्क्रीन टाइम एक्सेस की अनुमति दें';
+  String get screenTimeButton => 'जारी रखें';
 
   @override
   String get screenTimePrivacyNote =>
@@ -236,7 +236,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get screenTimeStep1Body =>
-      '«स्क्रीन टाइम एक्सेस की अनुमति दें» पर टैप करें — आपका डिवाइस अपना अनुमति अनुरोध दिखाएगा।';
+      '«जारी रखें» पर टैप करें — आपका डिवाइस अपना अनुमति अनुरोध दिखाएगा।';
 
   @override
   String get screenTimeStep2Title => 'जारी रखें टैप करें, फिर अनुमति दें';
@@ -290,7 +290,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get screenTimeAndroidStep1Body =>
-      '«स्क्रीन टाइम एक्सेस की अनुमति दें» पर टैप करें — आपका डिवाइस Deen Focus के लिए उपयोग एक्सेस खोलेगा।';
+      '«जारी रखें» पर टैप करें — आपका डिवाइस Deen Focus के लिए उपयोग एक्सेस खोलेगा।';
 
   @override
   String get screenTimeAndroidStep2Title => 'एक्सेसिबिलिटी चालू करें';

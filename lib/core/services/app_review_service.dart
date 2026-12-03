@@ -65,20 +65,23 @@ class AppReviewService {
     }
   }
 
-  /// Settings → Rate DeenFocus. Ignores session, cooldown, and annual limits.
+  /// Settings → Rate DeenFocus.
+  ///
+  /// Opens the App Store / Play Store listing instead of [InAppReview.requestReview],
+  /// because store builds often suppress the system sheet with no UI and no error.
+  /// Automatic prompts still use [maybeShowAutomatic] → [_showReviewOrStore].
   static Future<void> requestReviewManually() async {
-    if (!_isSupportedPlatform) return;
-    try {
-      await _showReviewOrStore();
-    } catch (e, st) {
-      debugPrint('AppReviewService.manual: $e\n$st');
-    }
+    await openStoreListingForFeedback();
   }
 
   /// Use from a Submit/Rate button when you want guaranteed store navigation.
   static Future<void> openStoreListingForFeedback() async {
     if (!_isSupportedPlatform) return;
-    await _openStoreListing();
+    try {
+      await _openStoreListing();
+    } catch (e, st) {
+      debugPrint('AppReviewService.storeListing: $e\n$st');
+    }
   }
 
   static bool get _isSupportedPlatform =>

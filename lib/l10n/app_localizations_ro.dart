@@ -181,7 +181,7 @@ class AppLocalizationsRo extends AppLocalizations {
       'Asta îi permite Deen Focus să oprească aplicațiile care distrag în timpul Salah, somnului și modului copil.';
 
   @override
-  String get screenTimeButton => 'Permite accesul la Timp ecran';
+  String get screenTimeButton => 'Continuă';
 
   @override
   String get screenTimePrivacyNote =>
@@ -239,7 +239,7 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get screenTimeStep1Body =>
-      'Atinge «Permite accesul la Timp ecran» — dispozitivul va afișa propria solicitare de permisiune.';
+      'Atinge «Continuă» — dispozitivul va afișa propria solicitare de permisiune.';
 
   @override
   String get screenTimeStep2Title => 'Atinge Continuă, apoi Permite';
@@ -293,7 +293,7 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get screenTimeAndroidStep1Body =>
-      'Atinge «Permite accesul la Timp ecran» — dispozitivul va deschide Acces utilizare pentru Deen Focus.';
+      'Atinge «Continuă» — dispozitivul va deschide Acces utilizare pentru Deen Focus.';
 
   @override
   String get screenTimeAndroidStep2Title => 'Activează Accesibilitatea';

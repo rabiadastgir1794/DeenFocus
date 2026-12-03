@@ -33,7 +33,15 @@
         <meta-data
             android:name="com.dexterous.flutterlocalnotifications.defaultIcon"
             android:resource="@mipmap/ic_launcher" />
+        <!-- FCM campaigns use this channel when the app is backgrounded/killed. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="fcm_campaigns" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@mipmap/ic_launcher" />
         <!-- Meta / Facebook App Events (values from local.properties / CI env). -->
+
         <meta-data
             android:name="com.facebook.sdk.ApplicationId"
             android:value="@string/facebook_app_id" />

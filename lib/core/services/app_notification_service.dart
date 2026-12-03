@@ -93,6 +93,14 @@ class AppNotificationService {
     sound: RawResourceAndroidNotificationSound('beep'),
   );
 
+  /// Firebase Console / FCM campaign alerts shown while the app is foregrounded.
+  static const _fcmCampaignChannel = AndroidNotificationChannel(
+    'fcm_campaigns',
+    'Announcements',
+    description: 'Campaign and announcement messages from Deen Focus.',
+    importance: Importance.high,
+  );
+
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
   static const MethodChannel _focusMethodChannel = MethodChannel(
@@ -162,6 +170,7 @@ class AppNotificationService {
     await androidPlugin?.createNotificationChannel(_focusChannel);
     await androidPlugin?.createNotificationChannel(_wrapUpChannel);
     await androidPlugin?.createNotificationChannel(_cycleModeChannel);
+    await androidPlugin?.createNotificationChannel(_fcmCampaignChannel);
 
     _initialized = true;
 
@@ -181,6 +190,42 @@ class AppNotificationService {
     if (payload == CycleModeExpiryNotificationPlanner.payload) {
       CycleModeEntryIntent.requestOpenSettings();
     }
+  }
+
+  /// Shows an FCM campaign while the app is in the foreground.
+  ///
+  /// Background / terminated campaigns with a `notification` payload are
+  /// displayed by the OS; this path covers the foreground case only.
+  Future<void> showPushCampaign({
+    required String title,
+    required String body,
+    String? payload,
+  }) async {
+    if (!_initialized) {
+      await initialize();
+    }
+    final id = DateTime.now().millisecondsSinceEpoch.remainder(100000) + 900000;
+    await _plugin.show(
+      id,
+      title,
+      body,
+      NotificationDetails(
+        android: AndroidNotificationDetails(
+          _fcmCampaignChannel.id,
+          _fcmCampaignChannel.name,
+          channelDescription: _fcmCampaignChannel.description,
+          importance: Importance.high,
+          priority: Priority.high,
+          icon: '@mipmap/ic_launcher',
+        ),
+        iOS: const DarwinNotificationDetails(
+          presentAlert: true,
+          presentBadge: true,
+          presentSound: true,
+        ),
+      ),
+      payload: payload,
+    );
   }
 
   Future<bool> _hasNotificationPermission() async {

@@ -174,7 +174,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get screenTimeSubtitle => '这让 Deen Focus 能在礼拜、睡眠时间和儿童模式下暂停分心应用。';
 
   @override
-  String get screenTimeButton => '允许屏幕使用时间访问';
+  String get screenTimeButton => '继续';
 
   @override
   String get screenTimePrivacyNote => 'Deen Focus 绝不会读取你的数据——只会暂停你选择的应用。';
@@ -227,7 +227,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get screenTimeStep1Title => '打开屏幕使用时间提示';
 
   @override
-  String get screenTimeStep1Body => '点按「允许屏幕使用时间访问」——设备会显示自己的权限请求。';
+  String get screenTimeStep1Body => '点按「继续」——设备会显示自己的权限请求。';
 
   @override
   String get screenTimeStep2Title => '点按继续，然后允许';
@@ -277,8 +277,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get screenTimeAndroidStep1Title => '打开使用情况访问权限';
 
   @override
-  String get screenTimeAndroidStep1Body =>
-      '点按「允许屏幕使用时间访问」——设备将为 Deen Focus 打开使用情况访问。';
+  String get screenTimeAndroidStep1Body => '点按「继续」——设备将为 Deen Focus 打开使用情况访问。';
 
   @override
   String get screenTimeAndroidStep2Title => '启用无障碍功能';

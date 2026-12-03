@@ -8,6 +8,14 @@ import android.util.Log
  * (InstallApp / LaunchAPP auto events). Embedding v2 does not require FlutterApplication.
  */
 class DeenFocusApplication : Application() {
+    override fun attachBaseContext(base: android.content.Context) {
+        super.attachBaseContext(base)
+        // Start FlutterLoader before content providers so the font scan overlaps
+        // them. AudioService binds to its own class, so this process-wide hook is
+        // what covers a media-button cold start as well as the activity.
+        FlutterFontManagerWarmup.install(this)
+    }
+
     override fun onCreate() {
         super.onCreate()
         try {
@@ -22,5 +30,8 @@ class DeenFocusApplication : Application() {
         } catch (t: Throwable) {
             Log.w("DeenFocusApplication", "Meta early init failed safely", t)
         }
+        // Join the scan after the analytics init above so that work overlaps it.
+        // Service.onCreate and Activity.onCreate both run after this returns.
+        FlutterFontManagerWarmup.ensureReady(this)
     }
 }

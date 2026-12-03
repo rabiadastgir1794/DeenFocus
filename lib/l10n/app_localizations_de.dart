@@ -179,7 +179,7 @@ class AppLocalizationsDe extends AppLocalizations {
       'Damit kann Deen Focus ablenkende Apps während Salah, Schlafenszeit und Kindermodus pausieren.';
 
   @override
-  String get screenTimeButton => 'Bildschirmzeit-Zugriff erlauben';
+  String get screenTimeButton => 'Weiter';
 
   @override
   String get screenTimePrivacyNote =>
@@ -236,7 +236,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get screenTimeStep1Body =>
-      'Tippe auf „Bildschirmzeit-Zugriff erlauben“ — dein Gerät zeigt seine eigene Berechtigungsanfrage.';
+      'Tippe auf „Weiter“ — dein Gerät zeigt seine eigene Berechtigungsanfrage.';
 
   @override
   String get screenTimeStep2Title => 'Tippe auf Weiter, dann Erlauben';
@@ -290,7 +290,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get screenTimeAndroidStep1Body =>
-      'Tippe auf „Bildschirmzeit-Zugriff erlauben“ — dein Gerät öffnet den Nutzungszugriff für Deen Focus.';
+      'Tippe auf „Weiter“ — dein Gerät öffnet den Nutzungszugriff für Deen Focus.';
 
   @override
   String get screenTimeAndroidStep2Title => 'Bedienungshilfen aktivieren';

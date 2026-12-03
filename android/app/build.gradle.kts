@@ -9,6 +9,13 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// FCM / Firebase Console campaigns. Skip when the JSON is absent so CI and
+// local checkouts without Firebase still configure.
+val googleServicesJson = file("google-services.json")
+if (googleServicesJson.exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 val keystoreProperties = Properties()
 val keystorePropertiesFile = rootProject.file("local.properties")
 if (keystorePropertiesFile.exists()) {

@@ -10,6 +10,7 @@ import CoreLocation
 import MapKit
 import UserNotifications
 import MediaPlayer
+import FirebaseCore
 
 /// Shared with `FocusDeviceActivityScheduler` / shield extension (no iOS 16 gate — used for theme prefs from any OS version).
 private enum FocusShieldThemeUserDefaults {
@@ -38,6 +39,15 @@ private enum ManagedSettingsStoreHolder {
   private let widgetAppGroup = "group.com.rnr.deenfocus"
   private let tajweedChannelHandler = TajweedChannelHandler()
   private let quranTranslationChannelHandler = QuranTranslationChannelHandler()
+
+  override init() {
+    // Messaging may swizzle AppDelegate before didFinishLaunching. Configure
+    // here so COR000003 does not fire when the Messaging proxy starts.
+    if FirebaseApp.app() == nil {
+      FirebaseApp.configure()
+    }
+    super.init()
+  }
 
   override func application(
     _ application: UIApplication,

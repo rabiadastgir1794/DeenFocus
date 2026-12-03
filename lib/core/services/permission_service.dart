@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:android_intent_plus/android_intent.dart';
@@ -5,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../../l10n/app_localizations.dart';
+import 'firebase_push_service.dart';
 
 /// Centralized permission requests and checks. Used by onboarding ViewModel.
 abstract class PermissionService {
@@ -28,11 +30,15 @@ abstract class PermissionService {
 
   static Future<bool> requestNotification() async {
     final status = await requestNotificationStatus();
-    return status.isGranted;
+    return status.isGranted || status.isLimited;
   }
 
   static Future<PermissionStatus> requestNotificationStatus() async {
-    return Permission.notification.request();
+    final status = await Permission.notification.request();
+    if (status.isGranted || status.isLimited) {
+      unawaited(FirebasePushService.instance.onNotificationPermissionGranted());
+    }
+    return status;
   }
 
   static Future<bool> checkNotification() async {

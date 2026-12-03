@@ -19,6 +19,7 @@ non-obvious reason.
 | `permission_handler` | Location + notification permissions today; will
 | | need mic permission wiring for the tajweed feature (not yet configured — see `memory/features/tajweed/coreml-ios-integration-plan.md` Phase C) |
 | `flutter_local_notifications`, `flutter_timezone`, `timezone` | Prayer time notifications |
+| `firebase_core`, `firebase_messaging` | Firebase Console FCM campaigns (ADR-010); optional until config files are present |
 | `adhan` | Prayer time calculation |
 | `geolocator`, `geocoding`, `flutter_map`, `latlong2` | Location + Qibla/mosque map |
 | `superwallkit_flutter`, `in_app_purchase*` | Paywall / subscriptions |

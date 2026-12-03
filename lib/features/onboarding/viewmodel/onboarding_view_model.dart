@@ -4,9 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../../../core/services/app_notification_service.dart';
+import '../../../core/services/daily_refresh_service.dart';
+import '../../../core/services/firebase_push_service.dart';
 import '../../../core/services/permission_service.dart';
 import '../../../core/services/storage_service.dart';
-import '../../../core/services/daily_refresh_service.dart';
 import '../model/location_suggestion.dart';
 import '../model/sect_option.dart';
 import '../model/subscription_plan.dart';
@@ -112,14 +113,15 @@ class OnboardingViewModel extends ChangeNotifier {
     notifyListeners();
     try {
       final current = await PermissionService.notificationStatus();
-      if (current.isGranted) {
+      if (current.isGranted || current.isLimited) {
         _notificationGranted = true;
+        await FirebasePushService.instance.onNotificationPermissionGranted();
         return current;
       }
 
       await AppNotificationService.instance.initialize();
       final status = await PermissionService.requestNotificationStatus();
-      _notificationGranted = status.isGranted;
+      _notificationGranted = status.isGranted || status.isLimited;
       return status;
     } finally {
       _notificationRequesting = false;

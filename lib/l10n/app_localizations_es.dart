@@ -180,7 +180,7 @@ class AppLocalizationsEs extends AppLocalizations {
       'Esto permite que Deen Focus pause las apps que distraen durante Salah, el sueño y el modo infantil.';
 
   @override
-  String get screenTimeButton => 'Permitir acceso a Tiempo en pantalla';
+  String get screenTimeButton => 'Continuar';
 
   @override
   String get screenTimePrivacyNote =>
@@ -237,7 +237,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get screenTimeStep1Body =>
-      'Toca «Permitir acceso a Tiempo en pantalla» — tu dispositivo mostrará su propia solicitud de permiso.';
+      'Toca «Continuar» — tu dispositivo mostrará su propia solicitud de permiso.';
 
   @override
   String get screenTimeStep2Title => 'Toca Continuar y luego Permitir';
@@ -291,7 +291,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get screenTimeAndroidStep1Body =>
-      'Toca «Permitir acceso a Tiempo en pantalla» — tu dispositivo abrirá el acceso de uso para Deen Focus.';
+      'Toca «Continuar» — tu dispositivo abrirá el acceso de uso para Deen Focus.';
 
   @override
   String get screenTimeAndroidStep2Title => 'Activar Accesibilidad';

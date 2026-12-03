@@ -1,6 +1,35 @@
 # Current State
 > Source of truth for recovery. Read this first after any interruption.
-> Last updated: 2026-10-28 — Tasbih screens are localized; Masjid Finder keeps saved mosques visible when Overpass refresh fails.
+> Last updated: 2026-11-12 — Screen Time onboarding button says Continue.
+
+## Status: Screen Time onboarding button (2026-11-12)
+The Screen Time onboarding button is `screenTimeButton` = Continue (localized).
+Title, subtitle, and privacy note are unchanged. Family Controls authorization
+still runs only from that button tap (`OnboardingViewModel.requestScreenTime`).
+Carousel step 1 names the new button so it does not tell people to tap the old
+“Allow Screen Time Access” label.
+
+## Status: Android 32-bit font-manager startup ANR (2026-11-10)
+Play dumps showed `Engine::Run` → `SetupDefaultFontManager` →
+`txt::GetDefaultFontManager` blocked on `__cxa_guard_acquire` while a
+`flutter-worker` ran `nativePrefetchDefaultFontManager`. FlutterLoader starts
+that prefetch and does not wait for it. `FlutterFontManagerWarmup` installs one
+`FlutterJNI` from `Application.attachBaseContext` so the scan is a single
+background thread. The main thread only joins that scan at the end of
+`Application.onCreate` (covers `AudioService.onCreate`, which the plugin binds
+by class name) and again in `MainActivity.provideFlutterEngine`. It does not
+call `ensureInitializationComplete`, so the engine still owns Dart VM args.
+AudioService cache, playback, and notifications are unchanged. Covered by
+`FlutterFontManagerWarmupTest`.
+
+## Status: Firebase push campaigns (2026-11-06)
+`firebase_core` + `firebase_messaging` are in the app. `FirebasePushService`
+registers an FCM token after notification permission and shows foreground
+campaigns on the `fcm_campaigns` channel. Init no-ops until
+`android/app/google-services.json` and `ios/Runner/GoogleService-Info.plist`
+are placed (see `docs/firebase-push-setup.md` and ADR-010). APNs key still
+required in the Firebase Console for iOS. Local prayer/Focus notifications
+are unchanged. Branch: `feature/FirebasePush`.
 
 ## Status: Tasbih screens (2026-10-28)
 The counter and the dhikr list read their chrome, pin/edit/delete actions, and

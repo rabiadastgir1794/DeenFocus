@@ -1,5 +1,6 @@
 package com.rnr.deenfocus
 
+import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
@@ -12,6 +13,7 @@ import android.os.Bundle
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.ryanheise.audioservice.AudioServiceActivity
+import com.ryanheise.audioservice.AudioServicePlugin
 import com.rnr.deenfocus.tajweed.TajweedChannelHandler
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
@@ -19,6 +21,17 @@ import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : AudioServiceActivity() {
+
+    /**
+     * Same shared engine as [AudioServiceActivity]. Joins the background font
+     * scan first so `executeDartEntrypoint` does not enter
+     * `txt::GetDefaultFontManager` while that scan still holds the C++ static
+     * initializer.
+     */
+    override fun provideFlutterEngine(context: Context): FlutterEngine {
+        FlutterFontManagerWarmup.ensureReady(context)
+        return AudioServicePlugin.getFlutterEngine(context)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()

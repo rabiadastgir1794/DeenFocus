@@ -178,7 +178,7 @@ class AppLocalizationsAr extends AppLocalizations {
       'هذا ما يتيح لـ Deen Focus إيقاف التطبيقات المشتتة أثناء الصلاة ووقت النوم ووضع الطفل.';
 
   @override
-  String get screenTimeButton => 'السماح بالوصول إلى وقت الشاشة';
+  String get screenTimeButton => 'متابعة';
 
   @override
   String get screenTimePrivacyNote =>
@@ -235,7 +235,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get screenTimeStep1Body =>
-      'اضغط «السماح بالوصول إلى وقت الشاشة» — سيعرض جهازك طلب الإذن الخاص به.';
+      'اضغط «متابعة» — سيعرض جهازك طلب الإذن الخاص به.';
 
   @override
   String get screenTimeStep2Title => 'اضغط متابعة ثم السماح';
@@ -289,7 +289,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get screenTimeAndroidStep1Body =>
-      'اضغط «السماح بالوصول إلى وقت الشاشة» — سيفتح جهازك وصول الاستخدام لتطبيق Deen Focus.';
+      'اضغط «متابعة» — سيفتح جهازك وصول الاستخدام لتطبيق Deen Focus.';
 
   @override
   String get screenTimeAndroidStep2Title => 'تفعيل إمكانية الوصول';

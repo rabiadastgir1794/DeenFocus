@@ -178,7 +178,7 @@ class AppLocalizationsAz extends AppLocalizations {
       'Bu, Deen Focus-un namaz, yuxu vaxtı və uşaq rejimi zamanı diqqəti yayındıran tətbiqləri dayandırmasına imkan verir.';
 
   @override
-  String get screenTimeButton => 'Ekran Vaxtına İcazə Ver';
+  String get screenTimeButton => 'Davam et';
 
   @override
   String get screenTimePrivacyNote =>
@@ -236,7 +236,7 @@ class AppLocalizationsAz extends AppLocalizations {
 
   @override
   String get screenTimeStep1Body =>
-      '«Ekran Vaxtına icazə ver» düyməsinə toxunun — cihazınız öz icazə sorğusunu göstərəcək.';
+      '«Davam et» düyməsinə toxunun — cihazınız öz icazə sorğusunu göstərəcək.';
 
   @override
   String get screenTimeStep2Title => 'Davam et, sonra İcazə ver';
@@ -290,7 +290,7 @@ class AppLocalizationsAz extends AppLocalizations {
 
   @override
   String get screenTimeAndroidStep1Body =>
-      '«Ekran Vaxtına icazə ver» düyməsinə toxunun — cihazınız Deen Focus üçün İstifadə girişini açacaq.';
+      '«Davam et» düyməsinə toxunun — cihazınız Deen Focus üçün İstifadə girişini açacaq.';
 
   @override
   String get screenTimeAndroidStep2Title => 'Əlçatanlığı aktivləşdirin';

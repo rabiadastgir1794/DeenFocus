@@ -178,7 +178,7 @@ class AppLocalizationsNl extends AppLocalizations {
       'Hiermee kan Deen Focus afleidende apps pauzeren tijdens Salah, slaaptijd en kindermodus.';
 
   @override
-  String get screenTimeButton => 'Toegang tot Schermtijd toestaan';
+  String get screenTimeButton => 'Doorgaan';
 
   @override
   String get screenTimePrivacyNote =>
@@ -235,7 +235,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get screenTimeStep1Body =>
-      'Tik op ‘Toegang tot Schermtijd toestaan’ — je apparaat toont zijn eigen toestemmingsverzoek.';
+      'Tik op ‘Doorgaan’ — je apparaat toont zijn eigen toestemmingsverzoek.';
 
   @override
   String get screenTimeStep2Title => 'Tik op Doorgaan, dan Toestaan';
@@ -289,7 +289,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get screenTimeAndroidStep1Body =>
-      'Tik op ‘Toegang tot Schermtijd toestaan’ — je apparaat opent Gebruikstoegang voor Deen Focus.';
+      'Tik op ‘Doorgaan’ — je apparaat opent Gebruikstoegang voor Deen Focus.';
 
   @override
   String get screenTimeAndroidStep2Title => 'Toegankelijkheid inschakelen';

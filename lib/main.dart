@@ -22,6 +22,7 @@ import 'core/logger/trace_helpers.dart';
 import 'core/services/storage_service.dart';
 import 'core/services/app_notification_service.dart';
 import 'core/services/daily_refresh_service.dart';
+import 'core/services/firebase_push_service.dart';
 import 'core/services/locale_service.dart';
 import 'core/services/prayer_alarm_service.dart';
 import 'core/services/prayer_live_activity_service.dart';
@@ -123,7 +124,11 @@ Future<void> _initializeServices() async {
   }());
   unawaited(TasbihLocalRepository.instance.ensureInitialized());
   unawaited(DailyRefreshService.instance.initialize());
-  unawaited(AppNotificationService.instance.initialize());
+  // Local prayer/Focus alerts first, then FCM (no-ops without Firebase config).
+  unawaited(() async {
+    await AppNotificationService.instance.initialize();
+    await FirebasePushService.instance.initialize();
+  }());
   unawaited(PrayerAlarmService.instance.initialize());
   QuranTranslationService.attachLifecycleRetry();
   unawaited(QuranTranslationService.ensureDefaultTranslationInBackground());

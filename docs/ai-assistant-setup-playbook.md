@@ -584,13 +584,17 @@ Current call sites:
 
 ## 15. Firebase integration
 
-**DeenFocus does not use Firebase today** (no Auth, Firestore, FCM, Crashlytics, Analytics packages in tree).
+**FCM only (ADR-010).** `firebase_core` + `firebase_messaging` support Firebase
+Console notification campaigns. There is still no Auth, Firestore, Crashlytics,
+or Firebase Analytics.
 
 - Monetization / paywalls → **Superwall** + `in_app_purchase`.
-- Logging / crashes → local `LoggerService` / `AppLogging` (and platform tools as needed).
-- Push → **not used**; local notifications only.
+- Logging / crashes → local `LoggerService` / `AppLogging`.
+- Push campaigns → `FirebasePushService` (requires `google-services.json` +
+  `GoogleService-Info.plist` + APNs key; see `docs/firebase-push-setup.md`).
+- Local prayer/Focus alerts → `AppNotificationService` (unchanged).
 
-If a ticket asks for Firebase, treat it as a **product + architecture decision**: clarify scope, write an ADR, and plan Android `google-services` + iOS `GoogleService-Info.plist` + FlutterFire setup explicitly. Do not silently add Firebase "because most apps have it."
+Do not add other Firebase products without a new ADR.
 
 ---
 
