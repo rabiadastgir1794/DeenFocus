@@ -34,7 +34,9 @@ class HomeNearbyMosquesScreen extends StatefulWidget {
 class _HomeNearbyMosquesScreenState extends State<HomeNearbyMosquesScreen>
     with WidgetsBindingObserver {
   final NearbyMosquesService _service = NearbyMosquesService();
-  static const double _searchRadiusMeters = 5000;
+
+  /// Radius actually used for the latest successful fetch (may expand past 5 km).
+  double _searchRadiusMeters = 5000;
 
   bool _isLoading = true;
   /// True until [_ensureLocation] completes (success or failure). Drives full-screen location progress.
@@ -49,6 +51,7 @@ class _HomeNearbyMosquesScreenState extends State<HomeNearbyMosquesScreen>
   double? _longitude;
   List<NearbyMosque> _mosques = const <NearbyMosque>[];
   bool _pendingResumeReload = false;
+  Future<void>? _activeLoad;
 
   @override
   void initState() {
@@ -74,10 +77,23 @@ class _HomeNearbyMosquesScreenState extends State<HomeNearbyMosquesScreen>
     }
   }
 
-  Future<void> _load({bool forceRefresh = false}) async {
+  Future<void> _load({bool forceRefresh = false}) {
+    final active = _activeLoad;
+    if (active != null) return active;
+    final future = _loadOnce(forceRefresh: forceRefresh);
+    _activeLoad = future;
+    return future.whenComplete(() {
+      if (identical(_activeLoad, future)) _activeLoad = null;
+    });
+  }
+
+  Future<void> _loadOnce({required bool forceRefresh}) async {
+    final keepVisibleResults = _mosques.isNotEmpty || _latitude != null;
     setState(() {
       _isLoading = true;
-      _awaitingLocation = true;
+      if (!keepVisibleResults) {
+        _awaitingLocation = true;
+      }
       _errorMessage = null;
       _errorSuggestOpenSettings = false;
       _errorOpenSystemLocationSettings = false;
@@ -98,15 +114,22 @@ class _HomeNearbyMosquesScreenState extends State<HomeNearbyMosquesScreen>
         );
       }
 
-      if (!forceRefresh) {
-        final cached = await NearbyMosquesCache.readValid(
-          latitude: latitude,
-          longitude: longitude,
-        );
-        if (cached != null) {
-          if (!mounted) return;
+      final saved = await NearbyMosquesCache.readNearby(
+        latitude: latitude,
+        longitude: longitude,
+        ignoreTtl: true,
+      );
+      if (saved != null && saved.mosques.isNotEmpty) {
+        if (!mounted) return;
+        setState(() {
+          _mosques = saved.mosques;
+        });
+        final fresh =
+            !forceRefresh &&
+            saved.mosques.length >= NearbyMosquesService.sparseResultThreshold &&
+            DateTime.now().difference(saved.fetched) <= NearbyMosquesCache.ttl;
+        if (fresh) {
           setState(() {
-            _mosques = cached.mosques;
             _isLoading = false;
             _errorMessage = null;
           });
@@ -114,21 +137,21 @@ class _HomeNearbyMosquesScreenState extends State<HomeNearbyMosquesScreen>
         }
       }
 
-      final mosques = await _service.fetchNearby(
+      final result = await _service.fetchNearbyExpanding(
         latitude: latitude,
         longitude: longitude,
-        radiusMeters: _searchRadiusMeters,
       );
 
       await NearbyMosquesCache.save(
         latitude: latitude,
         longitude: longitude,
-        mosques: mosques,
+        mosques: result.mosques,
       );
 
       if (!mounted) return;
       setState(() {
-        _mosques = mosques;
+        _mosques = result.mosques;
+        _searchRadiusMeters = result.radiusMeters;
         _isLoading = false;
         _errorMessage = null;
       });
@@ -250,25 +273,32 @@ class _HomeNearbyMosquesScreenState extends State<HomeNearbyMosquesScreen>
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      appBar: CustomAppBar(
-        title: l10n.nearbyMosquesTitle,
-        onBack: () => Navigator.of(context).pop(),
-      ),
       body: SafeArea(
-        top: false,
-        child: RefreshIndicator(
-          onRefresh: () => _load(forceRefresh: true),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              return SingleChildScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                  child: _buildBody(l10n, isDark),
+        child: Column(
+          children: [
+            AppCenteredNavHeader(
+              title: l10n.nearbyMosquesTitle,
+              backLabel: l10n.insightsBack,
+              onBack: () => Navigator.of(context).pop(),
+            ),
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: () => _load(forceRefresh: true),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    return SingleChildScrollView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      child: ConstrainedBox(
+                        constraints:
+                            BoxConstraints(minHeight: constraints.maxHeight),
+                        child: _buildBody(l10n, isDark),
+                      ),
+                    );
+                  },
                 ),
-              );
-            },
-          ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -350,6 +380,7 @@ class _HomeNearbyMosquesScreenState extends State<HomeNearbyMosquesScreen>
             latitude: _latitude,
             longitude: _longitude,
             mosques: _mosques,
+            radiusKm: (_searchRadiusMeters / 1000).round(),
             isDark: isDark,
             awaitingMosqueResults: _isLoading,
             onMosqueTap: _openMap,
@@ -364,12 +395,25 @@ class _HomeNearbyMosquesScreenState extends State<HomeNearbyMosquesScreen>
             ),
           if ((_locationName?.trim().isNotEmpty ?? false))
             const SizedBox(height: 8),
-          if (_isLoading)
+          if (_isLoading && _mosques.isNotEmpty)
+            const Padding(
+              padding: EdgeInsets.only(bottom: 12),
+              child: LinearProgressIndicator(),
+            ),
+          if (_errorMessage != null && _mosques.isNotEmpty) ...[
+            _StatusCard(
+              message: _errorMessage!,
+              actionLabel: l10n.nearbyMosquesTryAgain,
+              onAction: () => _load(forceRefresh: true),
+            ),
+            const SizedBox(height: 12),
+          ],
+          if (_isLoading && _mosques.isEmpty)
             const Padding(
               padding: EdgeInsets.only(top: 40),
               child: Center(child: CircularProgressIndicator()),
             )
-          else if (_errorMessage != null)
+          else if (_errorMessage != null && _mosques.isEmpty)
             _StatusCard(
               message: _errorMessage!,
               actionLabel: _errorSuggestOpenSettings
@@ -381,12 +425,15 @@ class _HomeNearbyMosquesScreenState extends State<HomeNearbyMosquesScreen>
             )
           else if (_mosques.isEmpty)
             _NoMosquesFoundCard(
-              hint: l10n.nearbyMosquesEmptyHint,
+              radiusKm: (_searchRadiusMeters / 1000).round(),
               onRetry: () => _load(forceRefresh: true),
             )
           else ...[
             for (final mosque in _mosques) ...[
-              _MosqueTile(mosque: mosque, onTap: () => _openMap(mosque)),
+              _MosqueTile(
+                mosque: mosque,
+                onDirections: () => _openMap(mosque),
+              ),
               const SizedBox(height: 10),
             ],
           ],
@@ -480,6 +527,7 @@ class _NearbyMosquesMapCard extends StatefulWidget {
     required this.latitude,
     required this.longitude,
     required this.mosques,
+    required this.radiusKm,
     required this.isDark,
     required this.awaitingMosqueResults,
     required this.onMosqueTap,
@@ -488,6 +536,7 @@ class _NearbyMosquesMapCard extends StatefulWidget {
   final double? latitude;
   final double? longitude;
   final List<NearbyMosque> mosques;
+  final int radiusKm;
   final bool isDark;
   final bool awaitingMosqueResults;
   final Future<void> Function(NearbyMosque mosque) onMosqueTap;
@@ -502,12 +551,18 @@ class _NearbyMosquesMapCardState extends State<_NearbyMosquesMapCard> {
   String _mapFooterCaption() {
     final l10n = AppLocalizations.of(context)!;
     if (widget.mosques.isNotEmpty) {
-      return l10n.nearbyMosquesFoundWithin(widget.mosques.length);
+      return l10n.nearbyMosquesCountNearby(widget.mosques.length);
     }
     if (!widget.awaitingMosqueResults) {
       return l10n.nearbyMosquesAppearAfterLoad;
     }
-    return l10n.nearbyMosquesNoneWithinRadius;
+    return l10n.nearbyMosquesNoneWithinRadius(widget.radiusKm);
+  }
+
+  String? _mapFooterSubtitle() {
+    if (widget.mosques.isEmpty) return null;
+    return AppLocalizations.of(context)!
+        .nearbyMosquesResultsMeta(widget.radiusKm);
   }
 
   @override
@@ -676,12 +731,28 @@ class _NearbyMosquesMapCardState extends State<_NearbyMosquesMapCard> {
                       color: colorScheme.surface.withValues(alpha: 0.88),
                       borderRadius: BorderRadius.circular(16),
                     ),
-                    child: Text(
-                      _mapFooterCaption(),
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurface,
-                        fontWeight: FontWeight.w600,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          _mapFooterCaption(),
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: colorScheme.onSurface,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        if (_mapFooterSubtitle() case final subtitle?) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            subtitle,
+                            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
                 ),
@@ -726,11 +797,11 @@ class _MapPlaceholder extends StatelessWidget {
 
 class _NoMosquesFoundCard extends StatelessWidget {
   const _NoMosquesFoundCard({
-    required this.hint,
+    required this.radiusKm,
     required this.onRetry,
   });
 
-  final String hint;
+  final int radiusKm;
   final VoidCallback onRetry;
 
   @override
@@ -756,7 +827,7 @@ class _NoMosquesFoundCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            l10n.nearbyMosquesNoMosquesFoundWithin,
+            l10n.nearbyMosquesNoneWithinRadius(radiusKm),
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w700,
                 ),
@@ -764,7 +835,7 @@ class _NoMosquesFoundCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            hint,
+            l10n.nearbyMosquesEmptyHint(radiusKm),
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: colorScheme.onSurfaceVariant,
                   height: 1.4,
@@ -773,7 +844,7 @@ class _NoMosquesFoundCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            l10n.nearbyMosquesSearchRadius,
+            l10n.nearbyMosquesSearchRadius(radiusKm),
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
                   color: colorScheme.onSurfaceVariant,
                   fontWeight: FontWeight.w600,
@@ -824,69 +895,153 @@ class _StatusCard extends StatelessWidget {
 }
 
 class _MosqueTile extends StatelessWidget {
-  const _MosqueTile({required this.mosque, required this.onTap});
+  const _MosqueTile({
+    required this.mosque,
+    required this.onDirections,
+  });
 
   final NearbyMosque mosque;
-  final VoidCallback onTap;
+  final VoidCallback onDirections;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final colorScheme = Theme.of(context).colorScheme;
+    final showAddress =
+        mosque.address.trim().isNotEmpty && mosque.address != 'OpenStreetMap';
+
     return Material(
       color: colorScheme.surfaceContainer,
       borderRadius: BorderRadius.circular(20),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
-        child: Ink(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: colorScheme.outlineVariant.withValues(alpha: 0.35),
+      child: Ink(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: colorScheme.outlineVariant.withValues(alpha: 0.35),
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: colorScheme.primaryContainer,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Icon(
+                    Icons.mosque_outlined,
+                    color: colorScheme.primary,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        mosque.name,
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.place_outlined,
+                            size: 15,
+                            color: colorScheme.primary,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            _distanceLabel(mosque.distanceMeters),
+                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: colorScheme.onSurface,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (mosque.openingHours != null) ...[
+                        const SizedBox(height: 4),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(
+                              Icons.schedule_outlined,
+                              size: 15,
+                              color: colorScheme.onSurfaceVariant,
+                            ),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: Text(
+                                mosque.openingHours!,
+                                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                  color: colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                      if (mosque.denomination.isSpecified) ...[
+                        const SizedBox(height: 4),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(
+                              Icons.groups_outlined,
+                              size: 15,
+                              color: colorScheme.onSurfaceVariant,
+                            ),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: Text(
+                                mosque.denomination.joinedDisplayLabel(
+                                  sunniLabel: l10n.nearbyMosquesDenominationSunni,
+                                  shiaLabel: l10n.nearbyMosquesDenominationShia,
+                                  ahlEHadithLabel:
+                                      l10n.nearbyMosquesDenominationAhlEHadith,
+                                ),
+                                style: Theme.of(context).textTheme.bodySmall
+                                    ?.copyWith(
+                                      color: colorScheme.onSurfaceVariant,
+                                    ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                      if (showAddress) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          mosque.address,
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
             ),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: colorScheme.primaryContainer,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Icon(
-                  Icons.location_on_outlined,
-                  color: colorScheme.primary,
-                ),
+            const SizedBox(height: 12),
+            Align(
+              alignment: Alignment.centerRight,
+              child: FilledButton.tonalIcon(
+                onPressed: onDirections,
+                icon: const Icon(Icons.directions_outlined, size: 18),
+                label: Text(l10n.nearbyMosquesDirections),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      mosque.name,
-                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${mosque.address} • ${_distanceLabel(mosque.distanceMeters)}',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Icon(
-                Icons.open_in_new_rounded,
-                color: colorScheme.onSurfaceVariant,
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

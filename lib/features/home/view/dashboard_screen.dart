@@ -1,9 +1,21 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
 
-import '../../../core/theme/app_colors.dart';
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../../core/logger/startup_handoff.dart';
+import '../../../core/logger/startup_probe.dart';
+import '../../../core/services/storage_service.dart';
+import '../../../core/superwall/app_superwall.dart';
+import '../../../features/focus/focus_entry_intent.dart';
+import '../../../features/focus/model/focus_models.dart';
 import '../../../features/focus/view/focus_tab_screen.dart';
+import '../../../features/home/cycle_mode_entry_intent.dart';
+import '../../../features/home/services/prayer_settings_service.dart';
 import '../../../features/home/view/home_tab_screen.dart';
 import '../../../features/home/view/settings/settings_tab_screen.dart';
+import '../../../features/home/view/widgets/app_bottom_navigation_bar.dart';
+import '../../../features/home/viewmodel/home_tab_view_model.dart';
 import '../../../features/quran/view/quran_tab_screen.dart';
 import '../../../features/tasbih/view/tasbih_tab_screen.dart';
 import '../../../l10n/app_localizations.dart';
@@ -19,13 +31,72 @@ class _DashboardScreenState extends State<DashboardScreen> {
   int _currentIndex = 0;
   final Set<int> _visitedIndexes = <int>{0};
 
+  /// Prevents duplicate post-onboarding Superwall presentation in one session.
+  static bool _postOnboardingPaywallHandled = false;
+
   static const List<_AppTab> _tabs = <_AppTab>[
     _AppTab(id: 'home', icon: Icons.home_outlined),
     _AppTab(id: 'focus', icon: Icons.shield_outlined),
     _AppTab(id: 'tasbih', icon: Icons.trip_origin),
-    _AppTab(id: 'quran', icon: Icons.menu_book_outlined),
+    _AppTab(id: 'learn', icon: Icons.school_outlined),
     _AppTab(id: 'settings', icon: Icons.settings_outlined),
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    CycleModeEntryIntent.pendingOpenSettings.addListener(
+      _onCycleModeOpenRequested,
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _onCycleModeOpenRequested();
+    });
+    unawaited(
+      StartupHandoff.homeUiQuiet.then((_) {
+        unawaited(_maybePresentPostOnboardingPaywall());
+      }),
+    );
+  }
+
+  @override
+  void dispose() {
+    CycleModeEntryIntent.pendingOpenSettings.removeListener(
+      _onCycleModeOpenRequested,
+    );
+    super.dispose();
+  }
+
+  void _onCycleModeOpenRequested() {
+    if (!CycleModeEntryIntent.pendingOpenSettings.value) return;
+    if (!mounted) return;
+    // Ensure Home is visible so HomeTabScreen can open the settings sheet.
+    if (_currentIndex != 0 || !_visitedIndexes.contains(0)) {
+      setState(() {
+        _currentIndex = 0;
+        _visitedIndexes.add(0);
+      });
+    }
+  }
+
+  /// After "Start My 7-Day Free Trial": Home first, then Superwall once
+  /// for non-subscribers. Subscribed users skip Superwall entirely.
+  Future<void> _maybePresentPostOnboardingPaywall() async {
+    if (_postOnboardingPaywallHandled) return;
+    final pending = await StorageService.pendingPostOnboardingPaywall;
+    if (!pending) return;
+
+    // Clear before presenting so rebuilds / resume cannot re-trigger.
+    _postOnboardingPaywallHandled = true;
+    await StorageService.setPendingPostOnboardingPaywall(false);
+    if (!mounted) return;
+
+    StartupProbe.mark('Dashboard post-onboarding paywall present start');
+    await AppSuperwall.requireActiveSubscriptionOrPresentPaywall(
+      () {},
+      debugContext: 'post_onboarding_home',
+      placementOverride: SuperwallPlacements.firstTimeOfferWall,
+    );
+  }
 
   void _onDestinationSelected(int index) {
     // Tabs are not gated by Superwall — paywalls are surfaced by the
@@ -38,54 +109,33 @@ class _DashboardScreenState extends State<DashboardScreen> {
     });
   }
 
+  void _openFocusAndRequestEnable(FocusModeType mode) {
+    FocusEntryIntent.requestEnableMode(mode);
+    if (!mounted) return;
+    setState(() {
+      _currentIndex = 1;
+      _visitedIndexes.add(1);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final colorScheme = Theme.of(context).colorScheme;
-    const selectedNavColor = AppColors.primary;
-    final backgroundColor = isDark
-        ? colorScheme.outlineVariant.withValues(alpha: 0.25)
-        : AppColors.outlineVariantLight.withValues(alpha: 0.25);
     final pages = List<Widget>.generate(_tabs.length, _buildTabPage);
 
-    return Scaffold(
-      body: IndexedStack(index: _currentIndex, children: pages),
-      bottomNavigationBar: NavigationBarTheme(
-        data: NavigationBarThemeData(
-          backgroundColor: backgroundColor,
-          indicatorColor: selectedNavColor.withValues(alpha: 0.18),
-          iconTheme: WidgetStateProperty.resolveWith<IconThemeData>((states) {
-            final isSelected = states.contains(WidgetState.selected);
-            return IconThemeData(
-              color: isSelected
-                  ? selectedNavColor
-                  : colorScheme.onSurfaceVariant,
-            );
-          }),
-          labelTextStyle: WidgetStateProperty.resolveWith<TextStyle?>((states) {
-            final isSelected = states.contains(WidgetState.selected);
-            return TextStyle(
-              fontSize: 10,
-              height: 1,
-              color: isSelected
-                  ? selectedNavColor
-                  : colorScheme.onSurfaceVariant,
-              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-            );
-          }),
-        ),
-        child: NavigationBar(
+    return ChangeNotifierProvider<HomeTabViewModel>(
+      create: (context) => HomeTabViewModel(
+        prayerSettings: context.read<PrayerSettingsService>(),
+      )..initialize(),
+      child: Scaffold(
+        body: IndexedStack(index: _currentIndex, children: pages),
+        bottomNavigationBar: AppBottomNavigationBar(
+          labels: [
+            for (final tab in _tabs) _labelForTab(l10n, tab.id),
+          ],
+          icons: [for (final tab in _tabs) tab.icon],
           selectedIndex: _currentIndex,
-          onDestinationSelected: (index) => _onDestinationSelected(index),
-          destinations: _tabs
-              .map(
-                (tab) => NavigationDestination(
-                  icon: Icon(tab.icon),
-                  label: _labelForTab(l10n, tab.id),
-                ),
-              )
-              .toList(growable: false),
+          onSelected: _onDestinationSelected,
         ),
       ),
     );
@@ -99,6 +149,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     switch (index) {
       case 0:
         return HomeTabScreen(
+          isTabActive: _currentIndex == 0,
           onOpenFocusTab: () {
             setState(() {
               _currentIndex = 1;
@@ -113,7 +164,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
       case 3:
         return const QuranTabScreen();
       case 4:
-        return SettingsTabScreen(isTabActive: _currentIndex == 4);
+        return SettingsTabScreen(
+          onRequestEnableFocusMode: _openFocusAndRequestEnable,
+        );
       default:
         return const SizedBox.shrink();
     }
@@ -127,8 +180,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
         return l10n.tabFocus;
       case 'tasbih':
         return l10n.tabTasbih;
-      case 'quran':
-        return l10n.tabQuran;
+      case 'learn':
+        return l10n.tabLearn;
       case 'settings':
         return l10n.settings;
       default:

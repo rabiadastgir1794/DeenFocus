@@ -9,13 +9,65 @@ import 'package:intl/intl.dart';
 import '../../../core/services/device_apps_service.dart';
 import '../../../core/services/app_notification_service.dart';
 import '../../../core/services/focus_enforcement_service.dart';
+import '../../../core/services/prayer_alarm_service.dart';
 import '../../../core/services/storage_service.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../home/helpers/home_prayer_times_helper.dart';
 import '../../home/model/home_models.dart';
+import '../../home/services/cycle_mode_policy.dart';
+import '../../home/services/prayer_settings_service.dart';
 import '../model/focus_models.dart';
 
 class FocusController extends ChangeNotifier {
+  FocusController() {
+    _activeInstance = this;
+    PrayerSettingsService.customTimeRevision.addListener(
+      _onCustomPrayerTimesChanged,
+    );
+  }
+
+  /// Latest live controller (Provider). Used so Cycle Mode saves can refresh
+  /// enforcement without Home depending on Focus internals.
+  static FocusController? _activeInstance;
+
+  /// Recompute locks after Cycle Mode enable / edit / expire / disable.
+  static Future<void> recomputeForCycleModeChange() async {
+    final active = _activeInstance;
+    if (active == null) return;
+    await active.refresh();
+  }
+
+  /// After "Yes, I prayed" / on-time mark: unlock the current prayer lock using
+  /// the same Home unlock path (temp unlock until next window). No-ops when
+  /// apps are not locked. Shared by every mark-on-time entry point.
+  static Future<void> unlockAppsAfterPrayerMarked() async {
+    try {
+      final debugHook = debugUnlockAppsAfterPrayerMarked;
+      if (debugHook != null) {
+        await debugHook();
+        return;
+      }
+      final active = _activeInstance;
+      if (active == null) return;
+      if (!active.isAppsLocked) return;
+      await active.unlockFromHome();
+    } catch (e, st) {
+      assert(() {
+        debugPrint('focus.unlockAppsAfterPrayerMarked failed: $e\n$st');
+        return true;
+      }());
+    }
+  }
+
+  /// Test-only hook so prayer-mark tests can assert unlock without native Focus.
+  @visibleForTesting
+  static Future<void> Function()? debugUnlockAppsAfterPrayerMarked;
+
+  /// When true, [_recomputeAndPersistBody] updates lock state + prefs and
+  /// notifies listeners, but skips native enforcement / notification plugins
+  /// (those hang under `flutter test` on desktop).
+  @visibleForTesting
+  static bool debugSkipEnforcementSideEffects = false;
   // TEMP: Salah test mode (keep code, disable for production)
   // static const bool _salahTestModeEnabled = true;
   static const bool _salahTestModeEnabled = false;
@@ -36,6 +88,7 @@ class FocusController extends ChangeNotifier {
   bool _isInitialized = false;
   Future<void>? _initializeFuture;
   Future<void>? _refreshFuture;
+  bool _refreshQueued = false;
   bool _isLoadingApps = false;
   Timer? _refreshTimer;
   String? _lastEnforcedScheduleSignature;
@@ -54,6 +107,10 @@ class FocusController extends ChangeNotifier {
   DateTime? _cachedSalahWindowsDate;
   double? _cachedSalahWindowsLat;
   double? _cachedSalahWindowsLng;
+  String? _cachedSalahWindowsOverrides;
+
+  /// Ephemeral App Lock diagnostic window (not part of Focus mode settings).
+  DateTime? _diagnosticLockUntil;
 
   FocusSettings get settings => _settings;
   FocusLockState get lockState => _lockState;
@@ -81,13 +138,36 @@ class FocusController extends ChangeNotifier {
       _settings.salahModeEnabled &&
       (_cachedLatitude == null || _cachedLongitude == null);
 
+  /// True while a short diagnostic App Lock test is forcing shields on.
+  bool get isDiagnosticLockActive {
+    final until = _diagnosticLockUntil;
+    return until != null && until.isAfter(DateTime.now());
+  }
+
+  DateTime? get diagnosticLockUntil =>
+      isDiagnosticLockActive ? _diagnosticLockUntil : null;
+
+  /// Label for one selected app (Android package map) or a generic iOS hint.
+  String? get diagnosticSampleAppLabel {
+    if (_settings.selectedApps.isNotEmpty) {
+      return _settings.selectedApps.values.first;
+    }
+    if (_settings.iosSelectionTotalCount > 0) return null;
+    return null;
+  }
+
   Future<void> initialize() async {
     if (_initializeFuture != null) {
       await _initializeFuture;
-      return;
+    } else {
+      _initializeFuture = _initialize();
+      await _initializeFuture;
     }
-    _initializeFuture = _initialize();
-    await _initializeFuture;
+    // A custom-time save during _load is queued; native sync must still run
+    // with the persisted latest value even if no refresh() was in flight.
+    if (_refreshQueued && _refreshFuture == null) {
+      unawaited(refresh());
+    }
   }
 
   Future<void> _initialize() async {
@@ -102,15 +182,19 @@ class FocusController extends ChangeNotifier {
 
   Future<void> refresh() async {
     if (_refreshFuture != null) {
+      _refreshQueued = true;
       await _refreshFuture;
       return;
     }
-    _refreshFuture = _refreshBody();
-    try {
-      await _refreshFuture;
-    } finally {
-      _refreshFuture = null;
-    }
+    do {
+      _refreshQueued = false;
+      _refreshFuture = _refreshBody();
+      try {
+        await _refreshFuture;
+      } finally {
+        _refreshFuture = null;
+      }
+    } while (_refreshQueued);
   }
 
   Future<void> _refreshBody() async {
@@ -139,7 +223,15 @@ class FocusController extends ChangeNotifier {
       latitude: lat,
       longitude: lng,
       forceReschedule: true,
-      daysAheadOverride: _rollingScheduleDays,
+    );
+    await PrayerAlarmService.instance.rescheduleAlarms(
+      latitude: lat,
+      longitude: lng,
+      forceReschedule: true,
+    );
+    await AppNotificationService.instance.syncNightlyWrapUpReminder(
+      latitude: lat,
+      longitude: lng,
     );
   }
 
@@ -506,6 +598,10 @@ class FocusController extends ChangeNotifier {
   /// the next schedule. Child mode is fully disabled here (parents expect that).
   Future<void> unlockFromHome() async {
     if (!_lockState.isLocked) return;
+    if (isDiagnosticLockActive || _diagnosticLockUntil != null) {
+      await endDiagnosticAppLockTest();
+      return;
+    }
     final mode = _lockState.activeMode;
     if (mode == FocusModeType.child) {
       await disableActiveMode();
@@ -639,14 +735,14 @@ class FocusController extends ChangeNotifier {
     return '${values.take(3).join(', ')} +${values.length - 3} more';
   }
 
-  String modeTitle(FocusModeType mode) {
+  String modeTitle(FocusModeType mode, AppLocalizations l10n) {
     switch (mode) {
       case FocusModeType.child:
-        return 'Child Mode';
+        return l10n.focusChildModeTitle;
       case FocusModeType.nightDiscipline:
-        return 'Night Discipline';
+        return l10n.focusNightDisciplineTitle;
       case FocusModeType.salah:
-        return 'Salah Mode';
+        return l10n.focusSalahFocusModeTitle;
     }
   }
 
@@ -694,6 +790,32 @@ class FocusController extends ChangeNotifier {
     }
   }
 
+  /// Home Focus Mode CTA subtitle: default copy, or the enabled mode names.
+  String homeFocusModeCardSubtitle(AppLocalizations l10n) {
+    final names = <String>[];
+    final labels = <String>[];
+    if (_settings.salahModeEnabled) {
+      names.add(l10n.focusModeShortSalah);
+      labels.add(l10n.focusModeLabelSalah);
+    }
+    if (_settings.nightDisciplineEnabled) {
+      names.add(l10n.focusModeShortNight);
+      labels.add(l10n.focusModeLabelNight);
+    }
+    if (_settings.childModeEnabled) {
+      names.add(l10n.focusModeShortChild);
+      labels.add(l10n.focusModeLabelChild);
+    }
+    if (names.isEmpty) return l10n.homeFocusModeSubtitle;
+    if (names.length == 1) {
+      return l10n.focusHomeModeEnabled(labels.first);
+    }
+    if (names.length == 2) {
+      return l10n.homeFocusModeNamesTwo(names[0], names[1]);
+    }
+    return l10n.homeFocusModeNamesThree(names[0], names[1], names[2]);
+  }
+
   String homeCardTitle(AppLocalizations l10n) {
     if (_lockState.isLocked) return l10n.homeAppsLocked;
     if (isAnyModeEnabled) return l10n.focusModeActivated;
@@ -704,60 +826,62 @@ class FocusController extends ChangeNotifier {
     if (_lockState.isLocked) {
       if (_isStaleChildLockReason) {
         if (_settings.nightDisciplineEnabled && _settings.salahModeEnabled) {
-          return 'Night Discipline and Salah mode are blocking selected apps.';
+          return l10n.focusHomeBlockingNightAndSalah;
         }
         if (_settings.nightDisciplineEnabled) {
-          return 'Night Discipline is blocking selected apps.';
+          return l10n.focusHomeBlockingNight;
         }
         if (_settings.salahModeEnabled) {
-          return 'Salah mode is blocking selected apps.';
+          return l10n.focusHomeBlockingSalah;
         }
       }
-      return _lockState.reason ?? 'Selected apps are blocked right now.';
+      return _lockState.reason ?? l10n.focusHomeAppsBlockedNow;
     }
     if (isAnyModeEnabled) {
       if (_settings.childModeEnabled) {
-        return '${modeTitle(FocusModeType.child)} is enabled.';
+        return l10n.focusHomeModeEnabled(modeTitle(FocusModeType.child, l10n));
       }
       final parts = <String>[];
       if (_settings.nightDisciplineEnabled) {
-        parts.add(modeTitle(FocusModeType.nightDiscipline));
+        parts.add(modeTitle(FocusModeType.nightDiscipline, l10n));
       }
       if (_settings.salahModeEnabled) {
-        parts.add(modeTitle(FocusModeType.salah));
+        parts.add(modeTitle(FocusModeType.salah, l10n));
       }
       if (parts.isEmpty) {
-        return 'Choose a mode to protect your attention.';
+        return l10n.focusHomeChooseMode;
       }
       if (parts.length == 1) {
-        return '${parts.first} is enabled.';
+        return l10n.focusHomeModeEnabled(parts.first);
       }
-      return '${parts.join(' and ')} are enabled.';
+      return l10n.focusHomeModesEnabled(parts.join(' · '));
     }
     return l10n.focusChooseAppsEnableMode;
   }
 
-  String get statusCaption {
-    if (!_settings.hasSelectedApps) return 'Select apps to start';
+  String statusCaption(AppLocalizations l10n) {
+    if (!_settings.hasSelectedApps) return l10n.focusStatusSelectApps;
     if (_lockState.isLocked) {
       if (_isStaleChildLockReason) {
         if (_settings.nightDisciplineEnabled && _settings.salahModeEnabled) {
-          return 'Night Discipline and Salah mode are blocking apps now';
+          return l10n.focusStatusBlockingNightAndSalah;
         }
         if (_settings.nightDisciplineEnabled) {
-          return 'Night Discipline is blocking apps now';
+          return l10n.focusStatusBlockingNight;
         }
         if (_settings.salahModeEnabled) {
-          return 'Salah mode is blocking apps now';
+          return l10n.focusStatusBlockingSalah;
         }
       }
-      return _lockState.reason ?? 'Apps are locked now';
+      return _lockState.reason ?? l10n.focusStatusAppsLocked;
     }
     if (isTemporarilyUnlocked && _settings.temporarilyUnlockedUntil != null) {
-      return 'Unlocked until ${DateFormat.jm().format(_settings.temporarilyUnlockedUntil!)}';
+      return l10n.focusStatusUnlockedUntil(
+        DateFormat.jm().format(_settings.temporarilyUnlockedUntil!),
+      );
     }
-    if (!isAnyModeEnabled) return 'No focus mode enabled';
-    return 'Ready to lock $selectedTargetPhrase';
+    if (!isAnyModeEnabled) return l10n.focusStatusNoMode;
+    return l10n.focusStatusReadyToLock(selectedTargetPhrase);
   }
 
   Future<void> _load() async {
@@ -765,9 +889,10 @@ class FocusController extends ChangeNotifier {
     _settings = json == null
         ? FocusSettings.defaults()
         : FocusSettings.fromJson(json);
+    await _hydrateDiagnosticLockFromStorage();
     await FocusEnforcementService.appendDebugLog(
       'focus.load',
-      'loaded mode=${_settings.enabledMode?.name} selected=${_settings.selectedApps.keys.join(",")} night=${_settings.nightDisciplineEnabled} salah=${_settings.salahModeEnabled}',
+      'loaded mode=${_settings.enabledMode?.name} selected=${_settings.selectedApps.keys.join(",")} night=${_settings.nightDisciplineEnabled} salah=${_settings.salahModeEnabled} diagnosticUntil=${_diagnosticLockUntil?.toIso8601String()}',
     );
     await _reloadLocation();
     if (Platform.isAndroid && _settings.selectedApps.isNotEmpty) {
@@ -775,6 +900,73 @@ class FocusController extends ChangeNotifier {
       unawaited(_warmInstalledAppsCacheDeferred());
     }
     notifyListeners();
+    await _recomputeAndPersist();
+  }
+
+  Future<void> _hydrateDiagnosticLockFromStorage() async {
+    final ms = await StorageService.focusDiagnosticLockUntilMs;
+    if (ms == null) {
+      _diagnosticLockUntil = null;
+      return;
+    }
+    final until = DateTime.fromMillisecondsSinceEpoch(ms);
+    if (!until.isAfter(DateTime.now())) {
+      _diagnosticLockUntil = null;
+      await StorageService.setFocusDiagnosticLockUntilMs(null);
+      return;
+    }
+    _diagnosticLockUntil = until;
+  }
+
+  Future<void> _clearExpiredDiagnosticLock() async {
+    final until = _diagnosticLockUntil;
+    if (until == null) return;
+    if (until.isAfter(DateTime.now())) return;
+    _diagnosticLockUntil = null;
+    await StorageService.setFocusDiagnosticLockUntilMs(null);
+  }
+
+  /// Starts a short App Lock diagnostic that uses the same native shield path
+  /// as real Focus modes. Does not change selected apps or mode schedules.
+  Future<FocusDiagnosticStartResult> startDiagnosticAppLockTest({
+    Duration duration = const Duration(seconds: 60),
+  }) async {
+    await initialize();
+    if (!_settings.hasSelectedApps) {
+      return FocusDiagnosticStartResult.missingApps;
+    }
+    if (isDiagnosticLockActive) {
+      return FocusDiagnosticStartResult.alreadyActive;
+    }
+
+    final until = DateTime.now().add(duration);
+    _diagnosticLockUntil = until;
+    await StorageService.setFocusDiagnosticLockUntilMs(
+      until.millisecondsSinceEpoch,
+    );
+    await FocusEnforcementService.appendDebugLog(
+      'focus.diagnostic.start',
+      'until=${until.toIso8601String()} selected=${_settings.selectedApps.keys.join(",")}',
+    );
+    await _recomputeAndPersist();
+    if (!_lockState.isLocked) {
+      await endDiagnosticAppLockTest();
+      return FocusDiagnosticStartResult.failed;
+    }
+    return FocusDiagnosticStartResult.started;
+  }
+
+  Future<void> endDiagnosticAppLockTest() async {
+    if (_diagnosticLockUntil == null &&
+        await StorageService.focusDiagnosticLockUntilMs == null) {
+      return;
+    }
+    _diagnosticLockUntil = null;
+    await StorageService.setFocusDiagnosticLockUntilMs(null);
+    await FocusEnforcementService.appendDebugLog(
+      'focus.diagnostic.end',
+      'cleared',
+    );
     await _recomputeAndPersist();
   }
 
@@ -791,13 +983,23 @@ class FocusController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> _reloadLocation() async {
-    // Invalidate salah window cache whenever location is refreshed — new
-    // coordinates produce different prayer times.
+  void _onCustomPrayerTimesChanged() {
+    _invalidateSalahWindowCache();
+    unawaited(refresh());
+  }
+
+  void _invalidateSalahWindowCache() {
     _cachedSalahWindows = null;
     _cachedSalahWindowsDate = null;
     _cachedSalahWindowsLat = null;
     _cachedSalahWindowsLng = null;
+    _cachedSalahWindowsOverrides = null;
+  }
+
+  Future<void> _reloadLocation() async {
+    // Invalidate salah window cache whenever location is refreshed — new
+    // coordinates produce different prayer times.
+    _invalidateSalahWindowCache();
     _cachedLatitude = await StorageService.locationLatitude;
     _cachedLongitude = await StorageService.locationLongitude;
     await FocusEnforcementService.appendDebugLog(
@@ -816,6 +1018,7 @@ class FocusController extends ChangeNotifier {
     final prevLocked = _lockState.isLocked;
     final prevMode = _lockState.activeMode;
     final prevReason = _lockState.reason;
+    await _clearExpiredDiagnosticLock();
     unawaited(
       FocusEnforcementService.appendDebugLog(
         'focus.recompute',
@@ -823,6 +1026,16 @@ class FocusController extends ChangeNotifier {
       ),
     );
     final recomputeNow = DateTime.now();
+    final cyclePolicy = CycleModePolicy(await StorageService.cycleModeData);
+    final cycleBypassUntil = cyclePolicy.appLockBypassUntil(now: recomputeNow);
+    if (cyclePolicy.shouldBypassAppLocking(now: recomputeNow)) {
+      unawaited(
+        FocusEnforcementService.appendDebugLog(
+          'focus.cycleBypass',
+          'app locking disabled until=${cycleBypassUntil?.toIso8601String()}',
+        ),
+      );
+    }
     final updatedSettings = _normalizeSettings(_settings, recomputeNow);
     Future<List<SalahWindow>>? memoizedSalahWindows;
     Future<List<SalahWindow>> salahWindowsOnce() {
@@ -845,6 +1058,12 @@ class FocusController extends ChangeNotifier {
       recomputeNow,
       await salahWindowsOnce(),
     );
+    // Drop Salah latch while Cycle Mode owns the bypass — native must not
+    // re-shield from a stale latch after Flutter unlocks.
+    if (cyclePolicy.shouldBypassAppLocking(now: recomputeNow) &&
+        work.iosSalahShieldLatchEpochMillis != null) {
+      work = work.copyWith(clearIosSalahShieldLatch: true);
+    }
     FocusLockState updatedLockState;
     var latchIter = 0;
     while (true) {
@@ -852,6 +1071,7 @@ class FocusController extends ChangeNotifier {
         work,
         recomputeNow,
         salahWindowsOnce,
+        cyclePolicy: cyclePolicy,
       );
       final windowsList = await salahWindowsOnce();
       final merged = _mergeIosSalahShieldLatch(
@@ -871,6 +1091,7 @@ class FocusController extends ChangeNotifier {
           work,
           recomputeNow,
           salahWindowsOnce,
+          cyclePolicy: cyclePolicy,
         );
         break;
       }
@@ -880,6 +1101,7 @@ class FocusController extends ChangeNotifier {
       work,
       recomputeNow,
       salahWindowsOnce,
+      cyclePolicy: cyclePolicy,
     );
     _settings = work;
     _lockState = updatedLockState;
@@ -898,11 +1120,16 @@ class FocusController extends ChangeNotifier {
       StorageService.setFocusScheduleJson(jsonEncode(scheduledTransitions)),
     ]);
     notifyListeners();
+    if (debugSkipEnforcementSideEffects) {
+      _scheduleNextRefresh();
+      return;
+    }
     // Native sync always runs so lock state / temp-unlock stay aligned with the OS.
     // Focus notifications skip cancel+reschedule internally when the signature is unchanged.
     await _syncNativeFocusEnforcement(
       scheduledTransitions,
       await salahWindowsOnce(),
+      cycleAppLockBypassUntil: cycleBypassUntil,
     );
     final scheduleSignature = await AppNotificationService.instance
         .buildFocusScheduleSignature(
@@ -931,8 +1158,9 @@ class FocusController extends ChangeNotifier {
 
   Future<void> _syncNativeFocusEnforcement(
     List<Map<String, dynamic>> scheduledTransitions,
-    List<SalahWindow> salahWindows,
-  ) async {
+    List<SalahWindow> salahWindows, {
+    DateTime? cycleAppLockBypassUntil,
+  }) async {
     try {
       final now = DateTime.now();
       final salahPausedUntil =
@@ -944,6 +1172,7 @@ class FocusController extends ChangeNotifier {
         lockState: _lockState,
         scheduledTransitions: scheduledTransitions,
         salahPausedUntil: salahPausedUntil,
+        cycleAppLockBypassUntil: cycleAppLockBypassUntil,
       );
     } catch (e, st) {
       assert(() {
@@ -1045,9 +1274,22 @@ class FocusController extends ChangeNotifier {
   Future<FocusLockState> _computeLockState(
     FocusSettings settings,
     DateTime now,
-    Future<List<SalahWindow>> Function() getSalahWindows,
-  ) async {
+    Future<List<SalahWindow>> Function() getSalahWindows, {
+    required CycleModePolicy cyclePolicy,
+  }) async {
+    if (cyclePolicy.shouldBypassAppLocking(now: now)) {
+      return FocusLockState(
+        isLocked: false,
+        activeMode: null,
+        reason: 'Cycle Mode is active — app locking is paused.',
+        nextChangeAt: cyclePolicy.appLockBypassUntil(now: now),
+        isTemporarilyUnlocked: false,
+      );
+    }
     if (!settings.hasSelectedApps) return const FocusLockState.unlocked();
+
+    final diagnostic = _diagnosticLockStateIfActive(now);
+    if (diagnostic != null) return diagnostic;
 
     if (settings.childModeEnabled) {
       final isTempUnlocked = _isTemporaryUnlockActive(settings);
@@ -1067,16 +1309,47 @@ class FocusController extends ChangeNotifier {
     final windows = settings.salahModeEnabled
         ? await getSalahWindows()
         : const <SalahWindow>[];
-    return _lockStateAtInstant(settings, now, windows);
+    return _lockStateAtInstant(
+      settings,
+      now,
+      windows,
+      cyclePolicy: cyclePolicy,
+    );
+  }
+
+  FocusLockState? _diagnosticLockStateIfActive(DateTime at) {
+    final until = _diagnosticLockUntil;
+    if (until == null || !at.isBefore(until)) return null;
+    return FocusLockState(
+      isLocked: true,
+      // Native shields need a mode label; this does not enable Child mode.
+      activeMode: FocusModeType.child,
+      reason: 'Diagnostic App Lock test is active.',
+      nextChangeAt: until,
+      isTemporarilyUnlocked: false,
+    );
   }
 
   /// Same rules as live lock state, for an arbitrary instant (used for iOS schedules).
   FocusLockState _lockStateAtInstant(
     FocusSettings settings,
     DateTime at,
-    List<SalahWindow> windows,
-  ) {
+    List<SalahWindow> windows, {
+    CycleModePolicy? cyclePolicy,
+  }) {
+    if (cyclePolicy != null && cyclePolicy.shouldBypassAppLocking(now: at)) {
+      return FocusLockState(
+        isLocked: false,
+        activeMode: null,
+        reason: 'Cycle Mode is active — app locking is paused.',
+        nextChangeAt: cyclePolicy.appLockBypassUntil(now: at),
+        isTemporarilyUnlocked: false,
+      );
+    }
     if (!settings.hasSelectedApps) return const FocusLockState.unlocked();
+
+    final diagnostic = _diagnosticLockStateIfActive(at);
+    if (diagnostic != null) return diagnostic;
 
     if (settings.childModeEnabled) {
       final isTempUnlocked = _isTemporaryUnlockActiveAt(settings, at);
@@ -1589,13 +1862,21 @@ class FocusController extends ChangeNotifier {
       return const <SalahWindow>[];
     }
 
-    // Return cached result when the date and location match — prayer times are
-    // stable for the full day and the same coordinates.
+    // Return cached result when the date, location, and custom prayer times
+    // match. Custom overrides must be part of the key or an edited Asr time
+    // would keep blocking at the previously calculated clock time.
     final today = DateTime(now.year, now.month, now.day);
+    final settingsRaw = await StorageService.prayerSettingsJson;
+    final prayerSettings = settingsRaw == null
+        ? PrayerSettingsState.defaults()
+        : PrayerSettingsState.fromJson(settingsRaw);
+    final overrides = prayerSettings.customTimeOverrides;
+    final overridesKey = _salahOverridesCacheKey(overrides);
     if (_cachedSalahWindows != null &&
         _cachedSalahWindowsDate == today &&
         _cachedSalahWindowsLat == _cachedLatitude &&
-        _cachedSalahWindowsLng == _cachedLongitude) {
+        _cachedSalahWindowsLng == _cachedLongitude &&
+        _cachedSalahWindowsOverrides == overridesKey) {
       return _cachedSalahWindows!;
     }
 
@@ -1603,12 +1884,14 @@ class FocusController extends ChangeNotifier {
     final startDate = today;
     final sect = await StorageService.sect;
     for (var offset = 0; offset < _scheduleHorizonDays; offset++) {
-      final data = await HomePrayerTimesHelper.generatePrayerTimesForDate(
-        latitude: _cachedLatitude!,
-        longitude: _cachedLongitude!,
-        date: startDate.add(Duration(days: offset)),
-        sectRaw: sect,
-      );
+      final data =
+          await HomePrayerTimesHelper.generatePrayerTimesForDateWithOverrides(
+            latitude: _cachedLatitude!,
+            longitude: _cachedLongitude!,
+            date: startDate.add(Duration(days: offset)),
+            overridesMinutesSinceMidnight: overrides,
+            sectRaw: sect,
+          );
       prayers.addAll(
         data.slots.where((slot) => slot.id != HomePrayerId.sunrise),
       );
@@ -1627,7 +1910,17 @@ class FocusController extends ChangeNotifier {
     _cachedSalahWindowsDate = today;
     _cachedSalahWindowsLat = _cachedLatitude;
     _cachedSalahWindowsLng = _cachedLongitude;
+    _cachedSalahWindowsOverrides = overridesKey;
     return windows;
+  }
+
+  static String _salahOverridesCacheKey(Map<TrackablePrayer, int> overrides) {
+    if (overrides.isEmpty) return '';
+    final parts = overrides.entries
+        .map((e) => '${e.key.name}:${e.value}')
+        .toList()
+      ..sort();
+    return parts.join(',');
   }
 
   HomePrayerId _testPrayerIdForIndex(int index) {
@@ -1657,8 +1950,9 @@ class FocusController extends ChangeNotifier {
   Future<List<Map<String, dynamic>>> _buildScheduledTransitions(
     FocusSettings settings,
     DateTime now,
-    Future<List<SalahWindow>> Function() getSalahWindows,
-  ) async {
+    Future<List<SalahWindow>> Function() getSalahWindows, {
+    required CycleModePolicy cyclePolicy,
+  }) async {
     final windows = settings.salahModeEnabled
         ? await getSalahWindows()
         : const <SalahWindow>[];
@@ -1687,12 +1981,54 @@ class FocusController extends ChangeNotifier {
       );
     }
 
+    final diagnosticUntil = _diagnosticLockUntil;
+    if (diagnosticUntil != null && diagnosticUntil.isAfter(now)) {
+      // End-of-test edge: compute what lock should be once diagnostic expires.
+      final after = _lockStateAtInstant(
+        settings,
+        diagnosticUntil,
+        windows,
+        cyclePolicy: cyclePolicy,
+      );
+      events.add(
+        _scheduledTransition(
+          at: diagnosticUntil,
+          isLocked: after.isLocked,
+          activeMode: after.activeMode ?? FocusModeType.child,
+          reason: after.reason ?? 'Diagnostic App Lock test ended.',
+          nextChangeAt: after.nextChangeAt,
+        ),
+      );
+    }
+
     events.sort(
       (a, b) => DateTime.parse(
         a['at'] as String,
       ).compareTo(DateTime.parse(b['at'] as String)),
     );
-    return _dedupeTransitionsByTimestamp(events);
+    return _filterTransitionsForCycleBypass(
+      _dedupeTransitionsByTimestamp(events),
+      cyclePolicy,
+    );
+  }
+
+  /// Removes lock edges that would fire on Cycle Mode running days so native
+  /// one-shots cannot re-restrict apps mid-cycle. Unlocks stay; post-cycle
+  /// locks remain so enforcement resumes without waiting for Flutter.
+  List<Map<String, dynamic>> _filterTransitionsForCycleBypass(
+    List<Map<String, dynamic>> events,
+    CycleModePolicy cyclePolicy,
+  ) {
+    return events
+        .where((event) {
+          if (event['isLocked'] != true) return true;
+          final atRaw = event['at'] as String?;
+          if (atRaw == null) return true;
+          final at = DateTime.tryParse(atRaw);
+          if (at == null) return true;
+          return !cyclePolicy.shouldBypassAppLocking(now: at);
+        })
+        .toList(growable: false);
   }
 
   /// When night and salah overlap, transitions can share the same instant.
@@ -2198,6 +2534,12 @@ class FocusController extends ChangeNotifier {
 
   @override
   void dispose() {
+    if (identical(_activeInstance, this)) {
+      _activeInstance = null;
+    }
+    PrayerSettingsService.customTimeRevision.removeListener(
+      _onCustomPrayerTimesChanged,
+    );
     _refreshTimer?.cancel();
     super.dispose();
   }

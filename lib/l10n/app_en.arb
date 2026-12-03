@@ -2,12 +2,14 @@
   "@@locale": "en",
   "appTitle": "Deen Focus",
   "appTagline": "Faith. Focus. Consistency",
+  "welcomeGreeting": "ASSALAMU ALAIKUM",
   "welcomeTagline": "Prayer Mode. Child Mode. Sleep Mode.",
-  "welcomeDescription": "Track your prayers, read the Quran, count Tasbih, and build meaningful streaks — all in one place.",
+  "welcomeDescription": "Where faith meets focus. Protect your prayers, silence distractions, and grow closer to Allah — every day.",
   "skip": "Skip",
+  "notNow": "Not now",
   "continueButton": "Continue",
-  "continueForFree": "Continue with Free Plan",
-  "getStarted": "Unlock Premium",
+  "continueForFree": "Maybe later — explore the app first",
+  "getStarted": "Start My 7-Day Free Trial",
   "language": "Language",
   "cancel": "Cancel",
   "ok": "OK",
@@ -16,12 +18,6 @@
   "locationRequiredMessage": "Location access is required to calculate accurate prayer times and Qibla direction. You must enable it to use the app.",
   "notificationsRequired": "Notifications Required",
   "notificationsRequiredMessage": "Notifications are required to receive prayer time alerts and reminders.",
-  "salahTitle": "Tasbih & Prayer Streaks",
-  "salahSubtitle": "A beautiful digital tasbih counter with dhikhr presets, custom entries and streak tracking.",
-  "tasbihTitle": "Tasbih & Prayer Streaks",
-  "tasbihSubtitle": "A beautiful digital tasbih counter with dhikr presets, custom entries, and streak tracking.",
-  "quranTitle": "Quran, Qibla & Masjid",
-  "quranSubtitle": "Read the Holy Quran, find the Qibla direction, and discover mosques near you—all in one place.",
   "sectTitle": "Choose Your Sect",
   "sectSubtitle": "This helps us personalize your experience",
   "sectSunni": "Sunni",
@@ -30,63 +26,208 @@
   "nameTitle": "What's Your Name?",
   "nameSubtitle": "Let's personalize your greeting",
   "namePlaceholder": "Your name",
-  "locationTitle": "Enable Location",
-  "locationSubtitle": "We need your location for accurate prayer times, Qibla direction, and finding nearby mosques.",
+  "locationTitle": "Find Your Qibla",
+  "locationSubtitle": "Enable location for accurate Qibla, prayer times and nearby masjids.",
   "locationButton": "Allow Location Access",
-  "notificationsTitle": "Stay Reminded",
-  "notificationsSubtitle": "Get notified for prayer times, focus mode reminders, and daily spiritual prompts.",
+  "locationManualEntry": "Enter your city manually",
+  "locationOrDivider": "or",
+  "locationPrivacyTitle": "We respect your privacy",
+  "locationPrivacyBody": "We use your location only to show accurate Qibla direction, prayer times and nearby masjids.\nWe never store or share your location.",
+  "locationFeaturePrayerTimesTitle": "Prayer times",
+  "locationFeatureQiblaTitle": "Qibla",
+  "locationFeatureMasjidsTitle": "Masjids",
+  "notificationsTitle": "Never Miss a Prayer",
+  "notificationsSubtitle": "Adhan alerts, focus reminders and daily dhikr — delivered right when you need them.",
   "notificationsButton": "Enable Notifications",
+  "notificationsMaybeLater": "Maybe Later",
   "notificationsEnabled": "Notifications are enabled",
-  "screenTimeTitle": "Screen Time Access",
-  "screenTimeSubtitle": "To block distracting apps during Salah and Night Discipline, this app requires Screen Time permission.",
+  "notificationsPreviewDate": "Friday, 10 July",
+  "notificationsPreviewTime": "6:42",
+  "notificationsPreviewNow": "now",
+  "notificationsPreviewMinutesAgo": "2m ago",
+  "notificationsPreviewHourAgo": "1h ago",
+  "notificationsPreviewAdhanTitle": "Maghrib Adhan",
+  "notificationsPreviewAdhanBody": "It's time to pray.",
+  "notificationsPreviewDhikrTitle": "Daily Dhikr",
+  "notificationsPreviewDhikrBody": "SubhanAllah — take a moment.",
+  "notificationsPreviewStreakTitle": "Streak",
+  "notificationsPreviewStreakBody": "7 days of complete prayers.",
+  "screenTimeTitle": "Enable Screen Time",
+  "screenTimeSubtitle": "This is what lets Deen Focus pause distracting apps during Salah, sleep time and child mode.",
   "screenTimeButton": "Continue",
-  "focusModesTitle": "Powerful Focus Modes",
-  "focusModesSubtitle": "Three modes designed to protect your time and attention",
+  "screenTimePrivacyNote": "Deen Focus never reads your data — it only pauses the apps you choose.",
+  "onboardingSelectAppsTitlePrefix": "Select",
+  "onboardingSelectAppsTitleAccent": "Apps to Lock",
+  "onboardingSelectAppsSubtitle": "Select the apps you want to lock when it's time to pray.",
+  "onboardingSelectAppsButton": "Select Apps",
+  "onboardingSelectAppsSkipForNow": "Skip for Now",
+  "onboardingSelectAppsPrivacyTitle": "You're in control",
+  "onboardingSelectAppsPrivacyBody": "We never read your data. We only lock the apps you choose.",
+  "onboardingSelectAppsMockAllApps": "All Apps & Categories",
+  "onboardingSelectAppsMockPhotos": "Photos",
+  "onboardingSelectAppsMockNotes": "Notes",
+  "onboardingSelectAppsMockMusic": "Music",
+  "onboardingSelectAppsMockSafari": "Safari",
+  "onboardingSelectAppsMockPodcasts": "Podcasts",
+  "screenTimeStepOf": "STEP {current} OF {total}",
+  "@screenTimeStepOf": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "screenTimeStep1Title": "Open the Screen Time prompt",
+  "screenTimeStep1Body": "Tap 'Continue' — your device will show its own permission sheet.",
+  "screenTimeStep2Title": "Tap Continue, then Allow",
+  "screenTimeStep2Body": "Approve the request so Deen Focus can pause apps at the right moments.",
+  "screenTimeStep3Title": "Choose apps to lock",
+  "screenTimeStep3Body": "Pick the apps that distract you most — social, games, video, anything.",
+  "screenTimeStep4Title": "You're protected",
+  "screenTimeStep4Body": "Apps lock automatically during Salah, sleep time and child mode.",
+  "screenTimePromptTitle": "Screen Time",
+  "screenTimePromptMessage": "'{appName}' would like to access Screen Time",
+  "@screenTimePromptMessage": {
+    "placeholders": {
+      "appName": {
+        "type": "String",
+        "example": "Deen Focus"
+      }
+    }
+  },
+  "screenTimeDontAllow": "Don't Allow",
+  "screenTimePromptContinue": "Continue",
+  "screenTimeAppInstagram": "Instagram",
+  "screenTimeAppTikTok": "TikTok",
+  "screenTimeAppYouTube": "YouTube",
+  "screenTimeAppGames": "Games",
+  "screenTimeAndroidStep1Title": "Open Usage Access settings",
+  "screenTimeAndroidStep1Body": "Tap 'Continue' — your device will open Usage Access for Deen Focus.",
+  "screenTimeAndroidStep2Title": "Enable Accessibility",
+  "screenTimeAndroidStep2Body": "Turn on the Deen Focus service so apps can pause during Salah, sleep, and child mode.",
+  "screenTimeAndroidStep3Title": "Choose apps to lock",
+  "screenTimeAndroidStep3Body": "Pick the apps that distract you most — social, games, video, anything.",
+  "screenTimeAndroidStep4Title": "You're protected",
+  "screenTimeAndroidStep4Body": "Apps lock automatically during Salah, sleep time and child mode.",
+  "screenTimeAndroidUsageTitle": "Usage access",
+  "screenTimeAndroidUsageMessage": "Allow Deen Focus to track which other apps are being used.",
+  "screenTimeAndroidAccessibilityTitle": "Accessibility",
+  "screenTimeAndroidAccessibilityMessage": "Deen Focus needs Accessibility to pause distracting apps during focus sessions.",
+  "screenTimeAndroidPermit": "Allow",
+  "screenTimeAndroidEnable": "Enable",
+  "screenTimeAndroidNotNow": "Not now",
+  "focusModesTitle": "Everything in One App",
+  "focusModesSubtitle": "Explore all that Deen Focus offers. Tap a focus mode to see how it works.",
+  "onboardingWidgetsLiveTitle": "Your prayers, always within reach",
+  "onboardingWidgetsLiveSubtitle": "Stay connected with what matters most — right from your Home Screen or Lock Screen.",
+  "onboardingWidgetsLiveSubtitleAndroid": "Stay connected with what matters most — right from your Home Screen.",
+  "onboardingWidgetsSectionTitle": "Widgets",
+  "onboardingWidgetsSectionBodyPrefix": "Check your next prayer, streaks, and progress ",
+  "onboardingWidgetsSectionBodyEmphasis": "at a glance.",
+  "onboardingLiveActivitiesSectionTitle": "Live Activities",
+  "onboardingLiveActivitiesSectionBodyPrefix": "See your upcoming prayer updates in ",
+  "onboardingLiveActivitiesSectionBodyEmphasis": "real time",
+  "onboardingLiveActivitiesSectionBodySuffix": " on your Lock Screen and Dynamic Island.",
+  "onboardingWidgetsLiveTrustPrefix": "Designed to help you stay ",
+  "onboardingWidgetsLiveTrustEmphasis": "consistent",
+  "onboardingWidgetsLiveTrustSuffix": " and never miss what matters most.",
+  "onboardingWidgetsMockStreak": "Streak",
+  "onboardingWidgetsMockStreakValue": "12 days",
+  "onboardingWidgetsMockFocus": "Focus",
+  "onboardingWidgetsMockFocusValue": "25 min",
+  "onboardingWidgetsLiveLockDate": "Tuesday, 6 May",
+  "onboardingWidgetsLiveLockTime": "9:41",
+  "onboardingWidgetsLiveNextPrayer": "Dhuhr 12:45 PM in 02:15:32",
+  "focusModesSectionLabel": "FOCUS MODES · TAP TO LEARN MORE",
+  "focusPrayerTrackingSectionLabel": "PRAYER & TRACKING",
+  "focusLearningHubSectionLabel": "LEARNING HUB",
+  "focusMoreSectionLabel": "MORE",
   "focusPrayerModeTitle": "Prayer Mode",
-  "focusPrayerModeDescription": "Block distracting apps during Salah for complete khushu",
+  "focusPrayerModeDescription": "Block distracting apps automatically during Salah so you can pray with full khushu.",
+  "focusPrayerModeBullet1": "Auto-locks apps at prayer time",
+  "focusPrayerModeBullet2": "Unlocks when you're done",
+  "focusPrayerModeBullet3": "Builds focus & consistency",
   "focusSleepModeTitle": "Sleep Mode",
-  "focusSleepModeDescription": "Protect your sleep schedule and wake up for Fajr",
+  "focusSleepModeDescription": "Wind down the halal way. Block apps at bedtime so you rest well and wake for Fajr.",
+  "focusSleepModeBullet1": "Auto-blocks apps at bedtime",
+  "focusSleepModeBullet2": "Gentle Fajr wake reminders",
+  "focusSleepModeBullet3": "Protects your sleep & Fajr",
   "focusChildModeTitle": "Child Mode",
-  "focusChildModeDescription": "Instantly block apps when handing device to children",
-  "investTitle": "Invest in Your Deen",
-  "investSubtitle": "You don't think twice about spending on coffee or snacks...",
-  "investComparisonTitle": "Go Premium or Continue with Free Plan",
-  "investDailyCoffee": "Daily coffee",
-  "investDailyCoffeePrice": "$5/day",
-  "investFastFood": "Fast food",
-  "investFastFoodPrice": "$10/meal",
-  "investYourDeen": "Your Deen",
-  "investYourDeenPrice": "$4.99/mo",
-  "investComparisonQuote": "You spend $10 on small things without thinking - why not invest in your Deen?",
-  "bestValueTag": "BEST VALUE",
-  "mostPopularChoice": "Most popular choice",
-  "monthlyPriceValue": "$4.99",
-  "monthlyPriceSuffix": "/month",
-  "monthlyPlanSubtitle": "Billed monthly • Cancel anytime",
-  "yearlyPriceValue": "$24.99",
-  "yearlyPriceSuffix": "/year",
-  "yearlyPlanSubtitle": "Save 50% • Billed annually",
-  "lifetimePriceValue": "$79.99",
-  "lifetimePriceSuffix": " lifetime",
-  "lifetimePlanSubtitle": "One-time purchase • Forever access",
-  "everythingYouGet": "Everything you get",
-  "featureFocusModeAllModes": "Unlimited Focus Mode with all 3 modes",
-  "featurePrayerAnalyticsStreaks": "Advanced prayer analytics & streaks",
-  "featureAiAssistant": "AI Islamic assistant",
-  "featurePrioritySupportEarlyAccess": "Priority support & early access",
+  "focusChildModeDescription": "Handing your phone to your child? Instantly lock apps so they only see what's safe.",
+  "focusChildModeBullet1": "One-tap safe mode",
+  "focusChildModeBullet2": "Passcode-protected exit",
+  "focusChildModeBullet3": "Peace of mind, every time",
+  "restrictedModeSalahTitle": "Salah Time",
+  "restrictedModeSalahMessage": "It's time to step away from distractions and answer the call to prayer.",
+  "restrictedModeSalahInfo": "Take this moment to connect with Allah.",
+  "restrictedModeSalahQuote": "Establish prayer for My remembrance.",
+  "restrictedModeSalahQuoteSource": "Quran 20:14",
+  "restrictedModeSalahCta": "Start Salah",
+  "restrictedModeChildTitle": "Child Focus Mode",
+  "restrictedModeChildMessage": "A safer, more balanced space for focused screen time.",
+  "restrictedModeChildInfo": "Some apps are temporarily unavailable.",
+  "restrictedModeChildQuote": "Teach your children prayer when they are seven.",
+  "restrictedModeChildQuoteSource": "Hadith - Abu Dawood",
+  "restrictedModeChildCta": "Stay Protected",
+  "restrictedModeNightTitle": "Night Focus Mode",
+  "restrictedModeNightMessage": "It's time to rest and disconnect from digital distractions.",
+  "restrictedModeNightInfo": "Put your device aside and enjoy a peaceful night.",
+  "restrictedModeNightQuote": "And We made your sleep a means for rest.",
+  "restrictedModeNightQuoteSource": "Quran 78:9",
+  "restrictedModeNightCta": "Good Night",
+  "restrictedModeAppsUnavailable": "Some apps are temporarily unavailable.",
+  "focusModeGotIt": "Got it",
+  "focusFeaturePrayerTimesTitle": "Accurate Prayer Times",
+  "focusFeaturePrayerTimesSubtitle": "Adhan & reminders",
+  "focusFeatureStreaksTitle": "Streaks",
+  "focusFeatureStreaksSubtitle": "Stay consistent",
+  "focusFeatureChecklistTitle": "Daily Checklist",
+  "focusFeatureChecklistSubtitle": "Build good habits",
+  "focusFeatureQiblaTitle": "Qibla & Masjid",
+  "focusFeatureQiblaSubtitle": "Direction & mosques",
+  "focusFeatureQuranTitle": "Quran",
+  "focusFeatureQuranSubtitle": "Translations, Juzz & pages",
+  "focusFeatureHadithTitle": "Hadith",
+  "focusFeatureHadithSubtitle": "Authentic collections",
+  "focusFeatureDuasTitle": "Duas",
+  "focusFeatureDuasSubtitle": "Daily supplications",
+  "focusFeatureTasbihTitle": "Tasbih",
+  "focusFeatureTasbihSubtitle": "Digital dhikr counter",
+  "focusFeatureAiTitle": "AI Companion",
+  "focusFeatureAiSubtitle": "Ask about your Deen",
+  "focusFeatureInsightsTitle": "Insights",
+  "focusFeatureInsightsSubtitle": "Weekly & monthly stats",
+  "investTitle": "Invest in Deen",
+  "investSubtitle": "The best investment isn't in things that fade — it's in what draws you closer to Allah. Try everything free for 7 days.",
+  "investPremiumUnlocked": "PREMIUM UNLOCKED",
+  "investTrialPill": "✨ 7 days free — cancel anytime before it ends",
+  "investNoCommitment": "No commitment. Cancel anytime.",
+  "investFeatureAiTitle": "AI Islamic Assistant",
+  "investFeatureAiBody": "Ask anything about your Deen — answers rooted in authentic sources.",
+  "investFeaturePrayerModeTitle": "Full-Screen Prayer Mode",
+  "investFeaturePrayerModeBody": "A calm, distraction-free screen that calls you to Salah.",
+  "investFeatureAppBlockingTitle": "Advanced App Blocking",
+  "investFeatureAppBlockingBody": "Granular control over which apps lock, and exactly when.",
+  "investFeatureNightModeTitle": "Night Discipline Mode",
+  "investFeatureNightModeBody": "Wind down on time, sleep better, and wake up for Fajr.",
+  "investFeaturePlannerTitle": "Prayer Planner & Progress",
+  "investFeaturePlannerBody": "Streaks, insights and journals that keep you consistent.",
+  "investFeatureToolsTitle": "Exclusive Islamic Tools",
+  "investFeatureToolsBody": "Hijri calendar, Duas, Tasbih, 99 Names and more.",
+  "investFeatureThemesTitle": "Premium Themes & Updates",
+  "investFeatureThemesBody": "Beautiful themes plus every new feature we ship.",
+  "investFeatureTajweedTitle": "Master Tajweed",
+  "investFeatureTajweedBody": "Improve your recitation with guided lessons and real-time feedback.",
   "socialProofPrefix": "Join ",
   "socialProofHighlight": "10,000+",
-  "socialProofSuffix": " Muslims already growing with Deen Focus",
+  "socialProofSuffix": " Muslims growing with DeenFocus",
   "mostPopular": "Most Popular",
   "monthlyLabel": "Monthly",
-  "monthlyPrice": "$4.99/month · billed monthly · cancel anytime",
   "yearlyLabel": "Yearly",
-  "yearlyPrice": "$24.99/year · save 50% · billed annually",
   "lifetimeLabel": "Lifetime",
-  "lifetimePrice": "$79.99 lifetime · one-time purchase · forever access",
-  "featurePrayerAnalytics": "Advanced prayer analytics",
-  "featureFocusMode": "Unlimited focus mode",
-  "featureMasjidMode": "Masjid auto mode",
   "featureNoAds": "Removes all ads",
   "featureSupport": "Priority support",
   "homeTitle": "Deenly Home",
@@ -107,12 +248,33 @@
   "homeQiblaSubtitleGuiding": "Guiding you toward the Qibla",
   "homeToMakkah": "to Makkah",
   "homeFindMasjid": "Find Masjid Near Me",
+  "quickActionsMasjidFinder": "Masjid Finder",
   "homeSearchNearbyMosques": "Search nearby mosques.",
-  "homePrayerStreak": "Prayer Streaks",
+  "homePrayerStreak": "Prayer Progress",
+  "homePrayersInARow": "{count} prayers in a row",
+  "@homePrayersInARow": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeDayStreakCount": "{count} days",
+  "@homeDayStreakCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeInsights": "Insights",
   "homeOpenStreakDetails": "Open streak details.",
   "homeTodaysPrayers": "Today's Prayers",
   "homePrayerTimesUnavailable": "Prayer times are unavailable right now.",
   "homeNextPrayerIn": "Next prayer in",
+  "homeTapPrayerToMark": "Tap a prayer to mark it prayed, qada, or missed.",
+  "homeSetLocation": "Set location",
+  "homeEditPrayerSettings": "Edit prayer settings",
   "homePrayerFajr": "Fajr",
   "homePrayerSunrise": "Sunrise",
   "homePrayerDhuhr": "Dhuhr",
@@ -124,22 +286,430 @@
   "homeThisWeek": "Deen Highlights This Week",
   "homeJummahMubarak": "Jummah Mubarak",
   "homeJummahReminder": "Don't forget Surah Al-Kahf.",
+  "hijriYear": "AH",
+  "hijriMonthMuharram": "Muharram",
+  "hijriMonthSafar": "Safar",
+  "hijriMonthRabiAlAwwal": "Rabi' al-Awwal",
+  "hijriMonthRabiAlThani": "Rabi' al-Thani",
+  "hijriMonthJumadaAlAwwal": "Jumada al-Awwal",
+  "hijriMonthJumadaAlThani": "Jumada al-Thani",
+  "hijriMonthRajab": "Rajab",
+  "hijriMonthShaban": "Sha'ban",
+  "hijriMonthRamadan": "Ramadan",
+  "hijriMonthShawwal": "Shawwal",
+  "hijriMonthDhuAlQadah": "Dhu al-Qi'dah",
+  "hijriMonthDhuAlHijjah": "Dhu al-Hijjah",
+  "calendarTitle": "Islamic Calendar",
+  "calendarBack": "Back",
+  "calendarToday": "Today",
+  "calendarTomorrow": "Tomorrow",
+  "calendarDaysAway": "{days} days",
+  "@calendarDaysAway": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "calendarNoEventsThisWeek": "No Islamic events this week.",
+  "calendarNoEventsBlessing": "May Allah bless your week with peace and goodness.",
+  "calendarNoUpcomingEvents": "No upcoming Islamic events found.",
+  "calendarUpcomingEvents": "Upcoming Islamic Events",
+  "calendarUpcomingThisYear": "Upcoming This Year",
+  "calendarThisWeekObservances": "This Week",
+  "calendarLegendCycleDays": "Cycle days (streak protected)",
+  "calendarMoonIlluminated": "{percent}% illuminated",
+  "@calendarMoonIlluminated": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "calendarMoonNew": "New Moon",
+  "calendarMoonWaxingCrescent": "Waxing Crescent",
+  "calendarMoonFirstQuarter": "First Quarter",
+  "calendarMoonWaxingGibbous": "Waxing Gibbous",
+  "calendarMoonFull": "Full Moon",
+  "calendarMoonWaningGibbous": "Waning Gibbous",
+  "calendarMoonLastQuarter": "Last Quarter",
+  "calendarMoonWaningCrescent": "Waning Crescent",
+  "calendarEventRamadanBegins": "Ramadan Begins",
+  "calendarEventRamadanBeginsDesc": "Month of fasting",
+  "calendarEventLaylatAlQadr": "Laylat al-Qadr",
+  "calendarEventLaylatAlQadrDesc": "Night of Power",
+  "calendarEventEidAlFitr": "Eid al-Fitr",
+  "calendarEventEidAlFitrDesc": "Festival of Breaking the Fast",
+  "calendarEventDayOfArafah": "Day of Arafah",
+  "calendarEventDayOfArafahDesc": "Day of standing at Arafah",
+  "calendarEventEidAlAdha": "Eid al-Adha",
+  "calendarEventEidAlAdhaDesc": "Festival of Sacrifice",
+  "calendarEventIslamicNewYear": "Islamic New Year",
+  "calendarEventIslamicNewYearDesc": "1st of Muharram",
+  "calendarEventMawlid": "Mawlid an-Nabi",
+  "calendarEventMawlidDesc": "Birth of the Prophet",
+  "calendarEventAshura": "Ashura",
+  "calendarEventAshuraDesc": "10th of Muharram",
+  "calendarEventJumuah": "Jumu'ah",
+  "calendarEventJumuahDesc": "Friday congregational prayer",
+  "calendarEventWhiteDays": "White Days",
+  "calendarEventWhiteDaysDesc": "Recommended fasting days",
+  "cycleModeActiveTitle": "Your cycle is a pause, not a stop.",
+  "cycleModeActiveSubtitle": "Dhikr • Tasbih • Quran listening",
+  "cycleModeStreakProtected": "Prayer streak is protected during your cycle",
+  "cycleModeCalendarHighlighted": "Calendar days are highlighted in pink",
+  "cycleModeAutoEndInfo": "{days, plural, =0{Ends today} =1{Automatically ends tomorrow} other{Automatically ends in {days} days}}",
+  "@cycleModeAutoEndInfo": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "cycleModeSettingsTitle": "Cycle Mode",
+  "cycleModeStartDateLabel": "Start date",
+  "cycleModeLengthLabel": "Cycle length",
+  "cycleModeLengthValue": "{count, plural, =1{1 day} other{{count} days}}",
+  "@cycleModeLengthValue": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cycleModePauseStreaksLabel": "Protect prayer streak",
+  "cycleModeExcludeFromStatisticsLabel": "Exclude from statistics",
+  "cycleModeSaveButton": "Save",
+  "cycleModeEditButton": "Edit",
+  "cycleModeChangeStartDateTitle": "Change start date?",
+  "cycleModeChangeStartDateMessage": "Changing the start date will recalculate your active Cycle Mode window. Days outside the new range may no longer be treated as cycle days.",
+  "cycleModeChangeStartDateConfirm": "Change start date",
+  "prayerReminderTitle": "Did you pray {prayer}?",
+  "@prayerReminderTitle": {
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      }
+    }
+  },
+  "prayerReminderSubtitle": "Keep your streak alive by logging your prayer.",
+  "prayerReminderYesButton": "Yes, Alhamdulillah",
+  "prayerReminderLaterButton": "I'll mark later",
+  "prayerNotificationSubtitleFajr": "“Indeed, the recitation of dawn is ever witnessed.” — Qur’an 17:78",
+  "prayerNotificationSubtitleDhuhr": "“Establish prayer at the decline of the sun...” — Qur’an 17:78",
+  "prayerNotificationSubtitleAsr": "“Guard strictly the prayers, especially the middle prayer.” — Qur’an 2:238",
+  "prayerNotificationSubtitleMaghrib": "“So glorify Allah when you reach the evening...” — Qur’an 30:17",
+  "prayerNotificationSubtitleIsha": "“Establish prayer -  until the darkness of the night.” — Qur’an 17:78",
+  "prayerNotificationTitle": "It's time for {prayerName}",
+  "@prayerNotificationTitle": {
+    "placeholders": {
+      "prayerName": {
+        "type": "String"
+      }
+    }
+  },
+  "homeTrialBannerTitle": "Free for 7 days — become a better Muslim ✨",
+  "homeTrialBannerSubtitle": "Every feature unlocked. Start your journey today.",
+  "homeFocusModeTitle": "Focus Mode",
+  "homeFocusModeSubtitle": "Block distracting apps during Salah",
+  "homeLivePrayerUpdatesTitle": "Live Prayer Updates",
+  "homeLivePrayerUpdatesBody": "See your current and next prayer on your Lock Screen & Dynamic Island.",
+  "homeLivePrayerUpdatesCta": "Enable Live Updates",
+  "homeWidgetsPromoTitle": "Widgets",
+  "homeWidgetsPromoBody": "See your daily verse and prayer times on your Home Screen.",
+  "homeWidgetsPromoCta": "Add Widget",
+  "focusModeShortSalah": "Salah",
+  "focusModeShortNight": "Night",
+  "focusModeShortChild": "Child",
+  "focusModeLabelSalah": "Salah mode",
+  "focusModeLabelNight": "Night mode",
+  "focusModeLabelChild": "Child mode",
+  "homeFocusModeNamesTwo": "{first} and {second} Modes are enabled",
+  "@homeFocusModeNamesTwo": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
+    }
+  },
+  "homeFocusModeNamesThree": "{first}, {second}, and {third} Modes are enabled",
+  "@homeFocusModeNamesThree": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      },
+      "third": {
+        "type": "String"
+      }
+    }
+  },
+  "cycleModeTitle": "Cycle Mode",
+  "cycleModeSubtitle": "For menstruation — pause prayers, keep your streak",
+  "dailyChecklistTitle": "Daily Checklist",
+  "dailyChecklistSubtitle": "Track your daily spiritual goals",
+  "dailyChecklistProgress": "{completed} of {total} completed",
+  "@dailyChecklistProgress": {
+    "placeholders": {
+      "completed": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "dailyChecklistSectionPrayer": "Prayer",
+  "dailyChecklistSectionQuranDhikr": "Quran & Dhikr",
+  "dailyChecklistSectionGoodDeeds": "Good deeds",
+  "dailyChecklistSectionDistraction": "Personal discipline",
+  "dailyChecklistFajr": "Fajr",
+  "dailyChecklistTahajjud": "Tahajjud",
+  "dailyChecklistQuran": "Quran",
+  "dailyChecklistMorningAdhkar": "Morning Adhkar",
+  "dailyChecklistEveningAdhkar": "Evening Adhkar",
+  "dailyChecklistDhikr": "Dhikr",
+  "dailyChecklistCharity": "Charity",
+  "dailyChecklistSmileAtSomeone": "Smile at someone",
+  "dailyChecklistFamilyCall": "Family call",
+  "dailyChecklistNoMusicToday": "No music today",
+  "dailyChecklistNoSocialMediaBeforeIsha": "No social media before Isha",
+  "focusScoreTitle": "Today's Focus Score",
+  "focusScorePrayer": "Prayer",
+  "focusScoreQuran": "Quran",
+  "focusScoreDhikr": "Dhikr",
+  "focusScoreDistraction": "Distraction control",
+  "insightsBack": "Back",
+  "insightsTitle": "My Insights",
+  "insightsSubtitle": "Track your Deen progress",
+  "insightsPrayerRate": "Prayer rate",
+  "insightsDayStreak": "Day streak",
+  "insightsBestStreak": "Best streak",
+  "insightsWeekly": "Weekly",
+  "insightsMonthly": "Monthly",
+  "insightsPrayersCompleted": "Prayers completed",
+  "insightsRestoreStreak": "Restore my streak — last 24 hours",
+  "focusScoreBreakdown": "Prayer {prayerPercent}% · Quran {quranPercent}% · Dhikr {dhikrPercent}% · Distraction control {distractionPercent}%",
+  "@focusScoreBreakdown": {
+    "placeholders": {
+      "prayerPercent": {
+        "type": "int"
+      },
+      "quranPercent": {
+        "type": "int"
+      },
+      "dhikrPercent": {
+        "type": "int"
+      },
+      "distractionPercent": {
+        "type": "int"
+      }
+    }
+  },
+  "quickActionsCalendar": "Calendar",
+  "quickActionsCalendarSubtitle": "View Islamic dates",
+  "quickActionsSupportUs": "Donations",
+  "quickActionsSupportUsSubtitle": "Help us grow",
+  "quickActionsSupportUsMessage": "Thank you for considering to support DeenFocus! Support features coming soon.",
+  "supportUsTitle": "Support DeenFocus",
+  "supportUsHeroTitle": "Support DeenFocus",
+  "supportUsHeroBody": "Your support helps us keep improving DeenFocus and contribute to meaningful causes.",
+  "supportUsFundSection": "Your support helps fund",
+  "supportUsFundSectionSubtitle": "We use your support to create more good.",
+  "supportUsFundFeature1Title": "New Features",
+  "supportUsFundFeature1Subtitle": "Build and improve meaningful DeenFocus features.",
+  "supportUsFundFeature2Title": "Bug Fixes",
+  "supportUsFundFeature2Subtitle": "Keep the app stable, fast and reliable for everyone.",
+  "supportUsFundFeature3Title": "People in Need",
+  "supportUsFundFeature3Subtitle": "Support efforts that help people facing hardship and difficult times.",
+  "supportUsFundFeature4Title": "Charity & Community",
+  "supportUsFundFeature4Subtitle": "Contribute towards charitable initiatives and community support.",
+  "supportUsNeedHelp": "NEED HELP?",
+  "supportUsWhatsApp": "Chat on WhatsApp",
+  "supportUsEmailSupport": "Email Support",
+  "supportUsChooseAmountTitle": "Choose a support amount",
+  "supportUsChooseAmountSubtitle": "You can support multiple times.",
+  "supportUsSecurePaymentNote": "Secure one-time payment · No recurring charges",
+  "supportUsTrustBanner": "Secure • One-time Support • You can support multiple times",
+  "supportUsImpactSectionTitle": "Where your support makes a difference",
+  "supportUsImpactSectionSubtitle": "Every contribution has a lasting impact.",
+  "supportUsImpactPalestine": "Support & Awareness for Palestine",
+  "supportUsImpactNeedy": "Helping Those in Need",
+  "supportUsImpactCommunity": "Charity & Community Support",
+  "supportUsImpactExperience": "Better DeenFocus Experience",
+  "supportUsImpactFeatures": "New Features & Upgrades",
+  "supportUsImpactQuran": "Quran & Islamic Learning",
+  "supportUsImpactServers": "Servers & App Reliability",
+  "supportUsCta": "Support DeenFocus with {amount}",
+  "@supportUsCta": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "supportUsWhatsAppPrefill": "Assalamu alaikum, I need help with DeenFocus.",
+  "supportUsWhatsAppQuestionHowTo": "How do I use DeenFocus?",
+  "supportUsWhatsAppQuestionFeature": "I need help with a feature",
+  "supportUsWhatsAppQuestionSubscription": "I have a problem with my subscription",
+  "supportUsEmailSubject": "DeenFocus support request",
+  "supportUsLaunchUnavailable": "Could not open that app on this device.",
+  "supportUsLaunchFailed": "Something went wrong. Please try again.",
+  "supportUsThankYouTitle": "JazakAllah khair",
+  "supportUsThankYouBody": "Thank you for supporting DeenFocus. You can support again anytime.",
+  "supportUsPurchasePending": "Your support is pending. We'll confirm it once Apple completes the purchase.",
+  "supportUsPurchaseFailed": "We couldn't complete your support payment. Please try again.",
+  "supportUsProductUnavailable": "This support amount isn't available right now. Please try again later.",
   "homeAiChatDescription": "Ask anything about prayer times, Quran, and Islamic guidance.",
   "homeDay": "Day",
   "homeDays": "Days",
   "homeNoEventsFoundForDay": "No events found for this day.",
+  "homeMarkPrayerAs": "{prayerName} — mark as",
+  "@homeMarkPrayerAs": {
+    "placeholders": {
+      "prayerName": {
+        "type": "String",
+        "example": "Fajr"
+      }
+    }
+  },
+  "homeMarkPrayerPrayedOnTime": "Prayed on time",
+  "homeMarkPrayerQada": "Qada (made up)",
+  "homeMarkPrayerMissed": "Missed",
+  "homePrayerSettingsTitle": "{prayerName} Settings",
+  "@homePrayerSettingsTitle": {
+    "placeholders": {
+      "prayerName": {
+        "type": "String",
+        "example": "Fajr"
+      }
+    }
+  },
+  "homePrayerSettingsPrayerTime": "Prayer Time",
+  "homePrayerSettingsNotification": "Notification",
+  "homePrayerSettingsAboutSubtitle": "Virtues, rulings and more",
+  "homePrayerSettingsInfoBanner": "These settings are only for {prayerName}. You can set different preferences for each prayer.",
+  "@homePrayerSettingsInfoBanner": {
+    "placeholders": {
+      "prayerName": {
+        "type": "String",
+        "example": "Fajr"
+      }
+    }
+  },
+  "homeEditPrayerTimeTitle": "Edit {prayerName} Time",
+  "@homeEditPrayerTimeTitle": {
+    "placeholders": {
+      "prayerName": {
+        "type": "String",
+        "example": "Fajr"
+      }
+    }
+  },
+  "homeEditPrayerTimeCurrent": "Current Time",
+  "homeEditPrayerTimeSelectNew": "Select new time",
+  "homeEditPrayerTimeNote": "This custom time applies only to {prayerName}. Adjust it if your local masjid or calculation differs.",
+  "@homeEditPrayerTimeNote": {
+    "placeholders": {
+      "prayerName": {
+        "type": "String",
+        "example": "Fajr"
+      }
+    }
+  },
+  "homeEditPrayerTimeSave": "Save Time",
+  "homeEditPrayerTimeReset": "Reset to calculated time",
+  "homeNotificationForPrayer": "Notification for {prayerName}",
+  "@homeNotificationForPrayer": {
+    "placeholders": {
+      "prayerName": {
+        "type": "String",
+        "example": "Fajr"
+      }
+    }
+  },
+  "homeNotificationSoundLabel": "Notification Sound",
+  "homeNotificationSoundFullAdhan": "Full Adhan",
+  "homeNotificationSoundFullAdhanSubtitle": "Play the complete Adhan",
+  "homeNotificationSoundBeep": "Beep",
+  "homeNotificationSoundBeepSubtitle": "A short notification tone",
+  "homeNotificationSoundMute": "Mute",
+  "homeNotificationSoundMuteSubtitle": "No sound",
+  "homeNotificationEnableLabel": "Enable Notification",
+  "homeNotificationEnableSubtitle": "Get notified at {prayerName} time",
+  "@homeNotificationEnableSubtitle": {
+    "placeholders": {
+      "prayerName": {
+        "type": "String",
+        "example": "Fajr"
+      }
+    }
+  },
+  "homeAboutPrayerTitle": "About {prayerName}",
+  "@homeAboutPrayerTitle": {
+    "placeholders": {
+      "prayerName": {
+        "type": "String",
+        "example": "Fajr"
+      }
+    }
+  },
+  "homeAboutPrayerTimeLabel": "Time",
+  "homeAboutPrayerRakatLabel": "Rakat",
+  "homeAboutPrayerVirtuesLabel": "Virtues",
+  "homeAboutPrayerReferenceLabel": "Reference",
+  "homeAboutFajrTiming": "Begins at true dawn (Fajr Sadiq) and ends at sunrise.",
+  "homeAboutFajrRakat": "2 Sunnah + 2 Fard",
+  "homeAboutFajrVirtue": "Whoever prays Fajr is under the protection of Allah.",
+  "homeAboutFajrReference": "\"The two rak'ahs of Fajr are better than the world and all it contains.\" (Sahih Muslim)",
+  "homeAboutDhuhrTiming": "Begins once the sun passes its zenith and lasts until Asr begins.",
+  "homeAboutDhuhrRakat": "4 Sunnah + 4 Fard + 2 Sunnah",
+  "homeAboutDhuhrVirtue": "Part of the 12 voluntary rak'ahs a day for which Allah builds a house in Paradise.",
+  "homeAboutDhuhrReference": "\"Whoever prays twelve rak'ahs during a day and a night will have a house built for him in Paradise.\" (Sahih Muslim)",
+  "homeAboutAsrTiming": "Begins when an object's shadow equals its length and lasts until sunset.",
+  "homeAboutAsrRakat": "4 Fard",
+  "homeAboutAsrVirtue": "Guarding this prayer is singled out for special reward and warning.",
+  "homeAboutAsrReference": "\"Whoever misses the Asr prayer, it is as if he lost his family and his wealth.\" (Sahih al-Bukhari)",
+  "homeAboutMaghribTiming": "Begins right after sunset and lasts until the red twilight disappears.",
+  "homeAboutMaghribRakat": "3 Fard + 2 Sunnah",
+  "homeAboutMaghribVirtue": "A time when supplications are especially encouraged.",
+  "homeAboutMaghribReference": "\"There are two occasions when a fasting person rejoices... when he breaks his fast.\" (Sahih al-Bukhari, on the Maghrib fast-breaking)",
+  "homeAboutIshaTiming": "Begins once the twilight fully disappears and lasts until midnight (or Fajr, per some views).",
+  "homeAboutIshaRakat": "4 Fard + 2 Sunnah + Witr",
+  "homeAboutIshaVirtue": "Praying Isha in congregation is equivalent to standing half the night in prayer.",
+  "homeAboutIshaReference": "\"Whoever prays Isha in congregation, it is as if he prayed half the night.\" (Sahih Muslim)",
   "backToOnboarding": "Back to Onboarding",
   "settings": "Settings",
   "appLanguage": "App Language",
   "tabHome": "Home",
   "tabFocus": "Focus",
   "tabTasbih": "Tasbih",
-  "tabQuran": "Quran",
+  "tabQuran": "Learn",
+  "tabLearn": "Learn",
   "quranLoadFailed": "Failed to load Quran data",
   "quranTabSubtitle": "Read and explore the Holy Quran",
+  "quranTabSubtitleExtended": "Read, listen and perfect your tajweed",
   "quranSearchHint": "Search surah...",
+  "quranSearchHintExtended": "Search surah or meaning...",
+  "quranNoResults": "No results found",
   "quranNoSurahsFound": "No surahs found",
   "quranVersesLabel": "verses",
+  "quranSurahHeaderSubtitle": "{name} • {count} verses",
+  "@quranSurahHeaderSubtitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "quranTextOptions": "Text options",
   "quranEnglishAndArabic": "English and Arabic",
   "quranArabicOnly": "Arabic only",
@@ -150,6 +720,169 @@
   "quranAudioNoInternet": "No internet connection. Audio requires internet.",
   "quranAudioTimeout": "Audio load timed out. Check your connection.",
   "quranSurahLabel": "Surah",
+  "quranModeSurah": "Surah",
+  "quranModeJuz": "Juz",
+  "quranModePage": "Page",
+  "quranSwitchToPageView": "Page view",
+  "quranSwitchToSurahView": "Surah view",
+  "quranJuzLabel": "Juz",
+  "quranPageLabel": "Page",
+  "quranContinueReading": "Continue Reading",
+  "quranPreviousAyah": "Previous ayah",
+  "quranNextAyah": "Next ayah",
+  "quranPreviousJuz": "Previous Juz",
+  "quranNextJuz": "Next Juz",
+  "quranPreviousPage": "Previous page",
+  "quranNextPage": "Next page",
+  "quranMarkPageRead": "Read",
+  "quranPageMarkedRead": "Page {page} marked as read",
+  "@quranPageMarkedRead": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "quranMushafComplete": "Complete",
+  "quranPageEmpty": "No ayahs on this page",
+  "quranTranslationUnavailable": "Translation not available for this ayah",
+  "quranJuzProgressLabel": "{percent}% of Juz {juz}",
+  "@quranJuzProgressLabel": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "juz": {
+        "type": "int"
+      }
+    }
+  },
+  "quranBookmarksTitle": "Bookmarks",
+  "quranBookmarksEmpty": "No bookmarks yet",
+  "quranBookmark": "Bookmark",
+  "quranBookmarkSaved": "Bookmark saved",
+  "quranBookmarkRemoved": "Bookmark removed",
+  "quranBookmarkCount": "{count} saved",
+  "@quranBookmarkCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "quranQuickTajweed": "Tajweed drill",
+  "quranQuickTajweedSub": "Recite & score",
+  "quranLastListened": "Last listened",
+  "quranNoneYet": "None yet",
+  "quranOpenPage": "Open page",
+  "quranOpenJuz": "Open Juz",
+  "quranOpenAyah": "Open ayah",
+  "quranReadingToolsTitle": "Reading tools",
+  "quranQuickActions": "Quick actions",
+  "quranReadingToolsHint": "Tafsir, color Tajweed, word-by-word, and extra reciters coming soon.",
+  "quranCopy": "Copy",
+  "quranShare": "Share",
+  "quranCopied": "Copied to clipboard",
+  "quranShareCopiedHint": "Copied — paste to share",
+  "quranColorTajweed": "Color Tajweed",
+  "quranTafsir": "Tafsir",
+  "quranWordByWord": "Word-by-word",
+  "quranReciters": "Reciters",
+  "quranComingSoon": "Coming soon",
+  "tajweedDisabledHint": "Enable AI Tajweed Practice in Reading Settings",
+  "readingSettingsTajweedPractice": "AI Quran Tajweed",
+  "readingSettingsTajweedPracticeSubtitle": "Recite ayahs and get feedback",
+  "readingSettingsTajweedSeeHowItWorks": "See how it works",
+  "quranSeeHowAiQuranTajweedWorks": "see how AI Quran Tajweed works",
+  "readingSettingsTajweedDeleteModel": "Delete AI model",
+  "readingSettingsTajweedDeleteConfirmTitle": "Delete AI Quran Tajweed model?",
+  "readingSettingsTajweedDeleteConfirmBody": "You won't be able to practice tajweed until you download the AI model again. This also frees storage on your device.",
+  "readingSettingsTajweedDeleteConfirmAction": "Delete",
+  "readingSettingsTajweedDeleted": "AI Tajweed model deleted",
+  "readingSettingsTajweedDeleteFailed": "Could not delete the AI Tajweed model",
+  "readingSettingsTajweedFreePreviewTranslation": "In the name of Allah, the Entirely Merciful, the Especially Merciful.",
+  "quranAudioSettingsTitle": "Audio settings",
+  "quranPlaybackSpeed": "Playback speed",
+  "quranVolume": "Volume",
+  "quranRepeat": "Repeat",
+  "quranRepeatOff": "Off",
+  "quranRepeatAyah": "Ayah",
+  "quranRepeatSurah": "Surah",
+  "readingSettingsTitle": "Reading Settings",
+  "readingSettingsArabicFontSize": "Arabic font size",
+  "readingSettingsTranslationFontSize": "Translation font size",
+  "readingSettingsLineSpacing": "Line spacing",
+  "readingSettingsDefaultMode": "Default reading mode",
+  "readingSettingsRememberPosition": "Remember last position",
+  "readingSettingsScript": "Arabic script",
+  "readingSettingsScriptUthmani": "Uthmani (Hafs)",
+  "readingSettingsScriptIndopak": "IndoPak (Hafs)",
+  "readingSettingsArabicFont": "Arabic font",
+  "readingSettingsFontUthmanic": "Uthmanic Hafs",
+  "readingSettingsFontNooreHuda": "Noore Huda",
+  "readingSettingsFontSystem": "System (native)",
+  "readingSettingsShowTranslation": "Show translation",
+  "readingSettingsShowTransliteration": "Show transliteration",
+  "readingSettingsTranslationSection": "Translation",
+  "readingSettingsTranslationLabel": "Translation",
+  "readingSettingsTranslationCurrent": "Current",
+  "readingSettingsInstalledTranslations": "Installed",
+  "readingSettingsAvailableTranslations": "Available",
+  "readingSettingsTranslationInstalled": "Installed",
+  "readingSettingsTranslationSelected": "Selected",
+  "readingSettingsTranslationDownload": "Download",
+  "readingSettingsTranslationInstalling": "Installing…",
+  "readingSettingsTranslationDownloading": "Downloading…",
+  "readingSettingsLayoutTheme": "Quran layout",
+  "readingSettingsLayoutClassic": "Mushaf",
+  "readingSettingsLayoutSimple": "Simple",
+  "readingSettingsLayoutColor": "Color Quran",
+  "readingSettingsColorTheme": "Reading theme",
+  "readingSettingsColorThemeParchment": "Parchment",
+  "readingSettingsColorThemeEmerald": "Emerald",
+  "readingSettingsColorThemeMidnight": "Midnight",
+  "readingSettingsPreview": "Preview",
+  "readingSettingsResetHistoryTitle": "Reset reading data",
+  "readingSettingsResetHistorySubtitle": "Clears continue reading, page progress, bookmarks, and quick actions",
+  "readingSettingsResetHistoryConfirmTitle": "Reset reading data?",
+  "readingSettingsResetHistoryConfirmBody": "This removes continue reading, page completion progress, bookmarks, last listened, and last Tajweed shortcuts. Your display and translation settings are kept.",
+  "readingSettingsResetHistoryDone": "Reading data cleared",
+  "readingSettingsResetHistoryButton": "Reset",
+  "readingSettingsTranslationDownloadFailed": "Could not download {name}. Try again when online.",
+  "@readingSettingsTranslationDownloadFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "readingSettingsTranslationSizeMb": "{size} MB",
+  "@readingSettingsTranslationSizeMb": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "tajweedListenToAyah": "Listen to ayah",
+  "tajweedStartReciting": "Start reciting",
+  "tajweedTapToStop": "Tap to stop",
+  "tajweedListeningHint": "Listening... recite clearly",
+  "tajweedStopAnalyse": "Stop & analyse",
+  "tajweedWordAccuracyLabel": "WORD ACCURACY",
+  "tajweedWordReviewLabel": "WORD REVIEW",
+  "tajweedResultEncouragement": "Beautiful effort — keep practicing your tajweed.",
+  "quranReciteCheckTajweed": "Recite & check tajweed",
+  "quranTajweedLegendGhunnah": "Ghunnah",
+  "quranTajweedLegendGhunnahDesc": "Nasal hold, 2 counts",
+  "quranTajweedLegendQalqalah": "Qalqalah",
+  "quranTajweedLegendQalqalahDesc": "Echo bounce",
+  "quranTajweedLegendMadd": "Madd",
+  "quranTajweedLegendMaddDesc": "Prolong the vowel",
+  "quranTajweedLegendIdgham": "Idgham",
+  "quranTajweedLegendIdghamDesc": "Merge letters",
+  "quranTajweedLegendIkhfa": "Ikhfa",
+  "quranTajweedLegendIkhfaDesc": "Hide the noon",
   "save": "Save",
   "tasbihBack": "Back",
   "tasbihTabTitle": "Tasbih",
@@ -167,6 +900,56 @@
   "tasbihRestart": "Restart",
   "tasbihCurrentCount": "Current Count",
   "tasbihResetTotal": "Clear History",
+  "tasbihLoopLabel": "Loop {number}",
+  "@tasbihLoopLabel": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "tasbihCurrentDhikr": "Current Dhikr",
+  "tasbihViewAll": "View All",
+  "tasbihSaveSession": "Save session",
+  "tasbihSessionSaved": "Session saved",
+  "tasbihSwipeHint": "Slide beads through the center · reverse to undo",
+  "tasbihEditGoalTitle": "Set goal",
+  "tasbihCustomGoalHint": "Enter a number (e.g. 33)",
+  "tasbihSoundOn": "Sound on",
+  "tasbihSoundOff": "Sound off",
+  "tasbihSessionSummary": "Total this session {total} · Goal {goal} · Loops completed {loops}",
+  "@tasbihSessionSummary": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      },
+      "goal": {
+        "type": "int"
+      },
+      "loops": {
+        "type": "int"
+      }
+    }
+  },
+  "tasbihPin": "Pin",
+  "tasbihUnpin": "Unpin",
+  "tasbihEdit": "Edit",
+  "tasbihNameSubhanAllah": "SubhanAllah",
+  "tasbihMeaningSubhanAllah": "Glory be to Allah",
+  "tasbihNameAlhamdulillah": "Alhamdulillah",
+  "tasbihMeaningAlhamdulillah": "Praise be to Allah",
+  "tasbihNameAllahuAkbar": "Allahu Akbar",
+  "tasbihMeaningAllahuAkbar": "Allah is the Greatest",
+  "tasbihNameLaIlahaIllallah": "La ilaha illallah",
+  "tasbihMeaningLaIlahaIllallah": "There is no god but Allah",
+  "tasbihNameAstaghfirullah": "Astaghfirullah",
+  "tasbihMeaningAstaghfirullah": "I seek forgiveness from Allah",
+  "tasbihNameLaHawla": "La hawla wa la quwwata illa billah",
+  "tasbihMeaningLaHawla": "There is no power or might except with Allah",
+  "tasbihNameSubhanAllahiWaBihamdihi": "SubhanAllahi wa bihamdihi",
+  "tasbihMeaningSubhanAllahiWaBihamdihi": "Glory and praise be to Allah",
+  "tasbihNameHasbunallahu": "Hasbunallahu wa ni'mal wakeel",
+  "tasbihMeaningHasbunallahu": "Allah is sufficient for us, and He is the best disposer of affairs",
   "focusModeActivated": "Focus Mode Activated",
   "focusSetUpHomeCardTitle": "Set up Focus mode",
   "focusTabSubtitle": "Stay focused when it matters most",
@@ -203,6 +986,28 @@
   "widgetDailyVerseTitle": "Daily Verse",
   "widgetOpenAppTimelineHint": "Open Deen Focus to prepare your daily verse and prayer widget data.",
   "widgetSetLocationForPrayers": "Set your location in Deen Focus to load prayers and the daily verse.",
+  "widgetPrayerProgressTitle": "Your Prayer Progress",
+  "widgetPrayerProgressCount": "{completed} of {total}",
+  "@widgetPrayerProgressCount": {
+    "placeholders": {
+      "completed": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "widgetPrayersCompletedSubtitle": "prayers completed.",
+  "widgetPrayersLeftToday": "Keep going — {count} prayers left today",
+  "@widgetPrayersLeftToday": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "widgetAllPrayersDoneToday": "Alhamdulillah — all prayers complete today",
   "focusChildModeActive": "Child Mode Active",
   "focusSalahAndNightModeActive": "Salah and Night Mode Active",
   "focusSalahModeActive": "Salah Mode Active",
@@ -245,6 +1050,7 @@
   "settingsLocationLabel": "Location",
   "settingsDarkModeLabel": "Dark Mode",
   "settingsAboutTitle": "About Deen Focus",
+  "settingsRateDeenFocus": "Rate DeenFocus ⭐",
   "settingsContactUsTitle": "Contact Us",
   "settingsSavingLocation": "Saving...",
   "settingsSaveLocation": "Save Location",
@@ -256,7 +1062,36 @@
   "settingsAboutFeature4": "Nearby mosques",
   "settingsAboutFeature5": "Smart focus modes for Salah, sleep, and family time",
   "settingsAboutFocusDescription": "Smart focus modes help you block distractions during Salah, sleep, and important moments, so you can stay present and disciplined.",
-  "settingsAboutFooter": "Stay consistent. Stay mindful.\nStay connected to your Deen.",
+  "settingsAboutFooter": "Stay consistent. Stay mindful. Stay connected to your Deen.",
+  "settingsAboutOffersHeading": "What Deen Focus offers",
+  "settingsAboutNewBadge": "New",
+  "settingsAboutFooterCard": "Smart tools to help you stay mindful, consistent, and connected to your Deen — every day.",
+  "settingsAboutOfferPrayerTimesTitle": "Accurate Prayer Times",
+  "settingsAboutOfferPrayerTimesSubtitle": "Timely prayer alerts and beautiful widgets to keep you on track.",
+  "settingsAboutOfferPrayerStreaksTitle": "Prayer Streaks",
+  "settingsAboutOfferPrayerStreaksSubtitle": "Build consistency and grow in your Deen with daily and overall streak tracking.",
+  "settingsAboutOfferCycleModeTitle": "Cycle Mode",
+  "settingsAboutOfferCycleModeSubtitle": "For menstruation — pause prayers, keep your streak, and maintain your journey.",
+  "settingsAboutOfferQuranTajweedTitle": "Al Quran Tajweed",
+  "settingsAboutOfferQuranTajweedSubtitle": "Read, listen, and practice Tajweed with our AI-powered real-time feedback.",
+  "settingsAboutOfferLiveActivitiesTitle": "Live Activities",
+  "settingsAboutOfferLiveActivitiesSubtitle": "Stay updated with ongoing prayers and focus sessions right from your Lock Screen.",
+  "settingsAboutOfferQiblaTitle": "Qibla & Masjid Finder",
+  "settingsAboutOfferQiblaSubtitle": "Find Qibla direction anytime and discover nearby mosques wherever you are.",
+  "settingsAboutOfferFocusModesTitle": "Focus Modes",
+  "settingsAboutOfferFocusModesSubtitle": "Block distracting apps during Salah, sleep, study, or family time.",
+  "settingsAboutOfferTasbihTitle": "Tasbih & Dhikr",
+  "settingsAboutOfferTasbihSubtitle": "Digital Tasbih to help you remember Allah throughout the day.",
+  "settingsAboutOfferCalendarTitle": "Islamic Calendar",
+  "settingsAboutOfferCalendarSubtitle": "Hijri calendar with important Islamic dates and reminders.",
+  "settingsAboutGridNamesTitle": "99 Names of Allah",
+  "settingsAboutGridNamesSubtitle": "Learn and reflect on Asma ul-Husna.",
+  "settingsAboutGridDuasTitle": "Duas & Adhkar",
+  "settingsAboutGridDuasSubtitle": "Morning, evening and daily duas.",
+  "settingsAboutGridPrayerTitle": "Prayer & Methods",
+  "settingsAboutGridPrayerSubtitle": "Learn Salah, Wudu, Hajj and more.",
+  "settingsAboutGridFiqhTitle": "Fiqh & Traditions",
+  "settingsAboutGridFiqhSubtitle": "Explore authentic Islamic knowledge.",
   "settingsEnableSystemNotifications": "Enable system notifications to turn this on.",
   "appDemoTitle": "App Demo",
   "appDemoLoadFailed": "Could not load the demo video.",
@@ -282,18 +1117,32 @@
   "qiblaSouthShort": "S",
   "qiblaEastShort": "E",
   "qiblaWestShort": "W",
-  "nearbyMosquesTitle": "Nearby Mosques",
+  "nearbyMosquesTitle": "Mosques found nearby",
   "nearbyMosquesTryAgain": "Try again",
   "nearbyMosquesOpenGoogle": "Open in Google Maps",
   "nearbyMosquesOpenApple": "Open in Apple Maps",
   "nearbyMosquesNoMosquesFoundWithin": "No mosques found within",
-  "nearbyMosquesSearchRadius": "Search radius: 5 km",
+  "nearbyMosquesSearchRadius": "Search radius: {radiusKm} km",
+  "@nearbyMosquesSearchRadius": {
+    "placeholders": {
+      "radiusKm": {
+        "type": "int"
+      }
+    }
+  },
   "nearbyMosquesMapPreviewUnavailable": "Map preview unavailable right now.",
   "nearbyMosquesWaitingForLocation": "Waiting for your location.",
   "nearbyMosquesFetchingLocation": "Fetching your location…",
   "nearbyMosquesCurrentLocationLabel": "Current location",
   "nearbyMosquesAppearAfterLoad": "Nearby mosques will appear here once results load.",
-  "nearbyMosquesNoneWithinRadius": "No mosques found within 5 km",
+  "nearbyMosquesNoneWithinRadius": "No mosques found within {radiusKm} km",
+  "@nearbyMosquesNoneWithinRadius": {
+    "placeholders": {
+      "radiusKm": {
+        "type": "int"
+      }
+    }
+  },
   "nearbyMosquesLocationRequired": "Location access is required to find nearby mosques.",
   "nearbyMosquesPermissionOff": "Location permission is turned off. Enable it in settings to see nearby mosques.",
   "nearbyMosquesLocationUnavailable": "We could not read your current location right now.",
@@ -306,19 +1155,83 @@
   "nearbyMosquesFormatError": "We could not read the mosque list right now. Please try again later.",
   "nearbyMosquesPlatformError": "We could not complete that step. Check your connection and try again.",
   "nearbyMosquesSomethingWentWrong": "Something went wrong. Please try again.",
-  "nearbyMosquesEmptyHint": "Nothing listed within 5 km on OpenStreetMap for this spot. Try again later or move the map.",
-  "nearbyMosquesFoundWithin": "{count} mosques found within 5 km",
+  "nearbyMosquesEmptyHint": "Nothing listed within {radiusKm} km on OpenStreetMap for this spot. Try again later or move farther.",
+  "@nearbyMosquesEmptyHint": {
+    "placeholders": {
+      "radiusKm": {
+        "type": "int"
+      }
+    }
+  },
+  "nearbyMosquesFoundWithin": "{count} mosques found within {radiusKm} km",
   "@nearbyMosquesFoundWithin": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "radiusKm": {
+        "type": "int"
+      }
+    }
+  },
+  "nearbyMosquesCountNearby": "{count} mosques nearby",
+  "@nearbyMosquesCountNearby": {
     "placeholders": {
       "count": {
         "type": "int"
       }
     }
   },
+  "nearbyMosquesResultsMeta": "Within {radiusKm} km · Sorted by distance",
+  "@nearbyMosquesResultsMeta": {
+    "placeholders": {
+      "radiusKm": {
+        "type": "int"
+      }
+    }
+  },
+  "nearbyMosquesDirections": "Directions",
+  "nearbyMosquesDenominationSunni": "Sunni",
+  "nearbyMosquesDenominationShia": "Shia",
+  "nearbyMosquesDenominationAhlEHadith": "Ahl-e-Hadith",
+  "nearbyMosquesDenominationNotSpecified": "Denomination not specified",
   "tasbihDeleteDhikrTitle": "Delete dhikr?",
   "tasbihDelete": "Delete",
   "focusAndroidBlockingNotReady": "Android app blocking is still getting ready. Keep accessibility enabled and give it a moment to connect.",
   "focusNoAppsSelectedSnack": "No apps selected. Please select apps to block first.",
+  "focusDiagnosticButton": "Diagnostic",
+  "focusDiagnosticTitle": "Test App Lock",
+  "focusDiagnosticIntro": "Temporarily lock your selected apps for 60 seconds using the same App Lock used by Focus mode. Open a blocked app to confirm the DeenFocus lock screen appears.",
+  "focusDiagnosticIntroWithApp": "Temporarily lock your selected apps for 60 seconds. Try opening {appName} to confirm the DeenFocus lock screen appears.",
+  "@focusDiagnosticIntroWithApp": {
+    "placeholders": {
+      "appName": {
+        "type": "String"
+      }
+    }
+  },
+  "focusDiagnosticStart": "Start Test",
+  "focusDiagnosticEndEarly": "End Test",
+  "focusDiagnosticRunning": "App Lock is on for {seconds}s. Switch to a selected app to test the lock screen.",
+  "@focusDiagnosticRunning": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "focusDiagnosticSuccessTitle": "Test completed",
+  "focusDiagnosticSuccessBody": "App Lock was activated with your selected apps. If you saw the DeenFocus lock screen, App Lock is working.",
+  "focusDiagnosticCancelledTitle": "Test ended",
+  "focusDiagnosticCancelledBody": "The diagnostic lock was turned off. Your Focus modes and schedules were not changed.",
+  "focusDiagnosticMissingAppsTitle": "Select apps first",
+  "focusDiagnosticMissingAppsBody": "Choose at least one app to block before running the App Lock test.",
+  "focusDiagnosticMissingPermissionTitle": "Permission needed",
+  "focusDiagnosticMissingPermissionBodyIos": "Screen Time access is required to block apps. Allow Screen Time, then try again.",
+  "focusDiagnosticMissingPermissionBodyAndroid": "Android Accessibility must be enabled for DeenFocus so App Lock can block selected apps.",
+  "focusDiagnosticFailedTitle": "Could not start test",
+  "focusDiagnosticFailedBody": "App Lock did not activate. Check permissions and selected apps, then try again.",
+  "focusDiagnosticClose": "Done",
   "focusScreenTimeRequiredBlockIphone": "Screen Time access is required to block apps on iPhone.",
   "focusModeUpdateFailedSnack": "Something went wrong while updating Focus mode. Please try again.",
   "focusLoadingInstalledApps": "Loading installed apps...",
@@ -343,6 +1256,18 @@
   "homeAiErrorEmptyContent": "Empty response content.",
   "settingsPrayerCalculationSection": "Prayer Calculation",
   "settingsCalculationMethodTitle": "Calculation Method",
+  "calcMethodMuslimWorldLeague": "Muslim World League",
+  "calcMethodNorthAmerica": "Islamic Society of North America (ISNA)",
+  "calcMethodEgyptian": "Egyptian General Authority of Survey",
+  "calcMethodUmmAlQura": "Umm al-Qura University, Makkah",
+  "calcMethodKarachi": "University of Islamic Sciences, Karachi",
+  "calcMethodTehran": "Tehran",
+  "calcMethodKuwait": "Kuwait",
+  "calcMethodQatar": "Qatar",
+  "calcMethodDubai": "Dubai",
+  "calcMethodTurkey": "Turkey",
+  "calcMethodSingapore": "Singapore",
+  "calcMethodMoonsighting": "Moonsighting Committee Worldwide",
   "settingsAsrCalculationTitle": "Asr Calculation",
   "calculationMethodSectionMajorOrgs": "Major Islamic Organizations",
   "calculationMethodSectionMiddleEast": "Middle East",
@@ -350,5 +1275,1177 @@
   "calculationMethodSectionSpecial": "Special Methods",
   "asrMethodStandard": "Standard",
   "asrMethodStandardSubtitle": "Shafi, Maliki, Hanbali",
-  "asrMethodHanafi": "Hanafi"
+  "asrMethodHanafi": "Hanafi",
+  "homeLocationChangedTitle": "Location Changed",
+  "homeLocationChangedMessage": "You appear to be in {city}. Update your prayer location for accurate times?",
+  "homeLocationChangedNotNow": "Not Now",
+  "homeLocationChangedUpdate": "Update",
+  "homeYourNewLocation": "your new location",
+  "@homeLocationChangedMessage": {
+    "placeholders": {
+      "city": {
+        "type": "String"
+      }
+    }
+  },
+  "insightsPrayerStreak": "Prayer count",
+  "insightsPrayerStreakCount": "{count} prayers",
+  "@insightsPrayerStreakCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "insightsPrayersInARow": "Completed prayers",
+  "insightsDaysInARow": "Days in a row",
+  "insightsChipUpToday": "↑ {count}",
+  "@insightsChipUpToday": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "insightsChipDayUp": "↑ 1 today",
+  "insightsWeeklyCompletion": "Weekly completion",
+  "insightsMonthlyCompletion": "Monthly completion",
+  "insightsThisWeek": "This week",
+  "insightsThisMonth": "This month",
+  "insightsOverall": "Overall",
+  "insightsRateExcellent": "Excellent",
+  "insightsRateGood": "Good",
+  "insightsRateFair": "Fair",
+  "insightsRateStart": "Keep going",
+  "insightsPrayersCompletedWeekly": "Prayers completed (weekly)",
+  "insightsPrayersCompletedMonthly": "Prayers completed (monthly)",
+  "insightsCompletionSummary": "You completed {done} out of {possible} prayers.\nAlhamdulillah — keep going!",
+  "@insightsCompletionSummary": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "possible": {
+        "type": "int"
+      }
+    }
+  },
+  "insightsFocusExcellent": "Excellent — keep it up!",
+  "insightsFocusKeepGoing": "Keep building your focus",
+  "insightsTodaysPrayers": "Today's prayers",
+  "insightsPrayersCompletedLabel": "Prayers completed — Alhamdulillah!",
+  "insightsCycleModeActiveLabel": "Cycle mode active",
+  "insightsProtectedByCycleMode": "Your streak is protected.",
+  "insightsCurrentPrayerStreak": "Current prayer count",
+  "insightsBestPrayerStreak": "Best prayer streak",
+  "insightsCurrentDayStreak": "Current day streak",
+  "insightsCycleProtectedDays": "Cycle protected days",
+  "insightsAchievements": "Achievements",
+  "insightsAchieved": "Achieved",
+  "insightsMyProgress": "My progress",
+  "insightsLevelNumber": "Level {level}",
+  "@insightsLevelNumber": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "insightsXpProgress": "{current} / {next} XP",
+  "@insightsXpProgress": {
+    "placeholders": {
+      "current": {
+        "type": "String"
+      },
+      "next": {
+        "type": "String"
+      }
+    }
+  },
+  "insightsXpTotal": "{xp} XP",
+  "@insightsXpTotal": {
+    "placeholders": {
+      "xp": {
+        "type": "String"
+      }
+    }
+  },
+  "insightsXpToNext": "{xp} XP to Level {level}",
+  "@insightsXpToNext": {
+    "placeholders": {
+      "xp": {
+        "type": "String"
+      },
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "insightsMaxLevel": "MAX LEVEL",
+  "insightsAchievementsUnlocked": "{unlocked} / {total} unlocked",
+  "@insightsAchievementsUnlocked": {
+    "placeholders": {
+      "unlocked": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "insightsAchievementUnlockedTitle": "Achievement Unlocked",
+  "insightsLevelUpTitle": "LEVEL UP",
+  "achievementFirstPrayer": "First Prayer",
+  "achievementFajrChampion": "Fajr Champion",
+  "achievementFiveADay": "Five-a-Day",
+  "achievementPerfectWeek": "Perfect Week",
+  "achievementPerfectMonth": "Perfect Month",
+  "achievementQuranDevotee": "Quran Devotee",
+  "achievementDhikrStarter": "Dhikr Starter",
+  "achievementNightWorshipper": "Night Worshipper",
+  "achievementMasjidCompanion": "Masjid Companion",
+  "achievementDistractionDefender": "Distraction Defender",
+  "achievementCycleGuardian": "Cycle Guardian",
+  "achievementProtectedMonth": "Protected Month",
+  "achievementSixMonthJourney": "Six-Month Journey",
+  "achievementDeenFocusMaster": "DeenFocus Master",
+  "insightsCycleModeFooter": "Cycle Mode days are protected and not counted as streak breaks. You have {days} protected day(s) available.",
+  "@insightsCycleModeFooter": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "insightsCycleModeFooterOff": "Enable Cycle Mode to protect your streak during rest days.",
+  "achievementFirstPrayerStreak": "First Prayer",
+  "achievementSevenPrayerStreak": "Seven Prayer Streak",
+  "achievementThirtyPrayerStreak": "Thirty Prayer Streak",
+  "achievementFajrWarrior": "Fajr Warrior",
+  "achievementQuranReader": "Quran Reader",
+  "achievementDhikrMaster": "Dhikr Master",
+  "achievementConsistencyChampion": "Consistency Champion",
+  "prayerCompletionAlhamdulillah": "Alhamdulillah!",
+  "prayerCompletionCompleted": "{prayer} has been completed",
+  "@prayerCompletionCompleted": {
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      }
+    }
+  },
+  "prayerCompletionStreakIncreased": "Your prayer count has increased",
+  "prayerCompletionKeepGoing": "Every prayer brings you closer to Allah. Keep going!",
+  "prayerCompletionContinue": "Continue",
+  "prayerCompletionNextPrayer": "Next prayer in {when}",
+  "@prayerCompletionNextPrayer": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "prayerCompletionMinutes": "{minutes} minutes",
+  "@prayerCompletionMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "prayerCompletionHoursMinutes": "{hours}h {minutes}m",
+  "@prayerCompletionHoursMinutes": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "weekdayLetterMon": "M",
+  "weekdayLetterTue": "T",
+  "weekdayLetterWed": "W",
+  "weekdayLetterThu": "T",
+  "weekdayLetterFri": "F",
+  "weekdayLetterSat": "S",
+  "weekdayLetterSun": "S",
+  "focusHomeBlockingNightAndSalah": "Night Discipline and Salah mode are blocking selected apps.",
+  "focusHomeBlockingNight": "Night Discipline is blocking selected apps.",
+  "focusHomeBlockingSalah": "Salah mode is blocking selected apps.",
+  "focusHomeAppsBlockedNow": "Selected apps are blocked right now.",
+  "focusHomeModeEnabled": "{mode} is enabled.",
+  "focusHomeModesEnabled": "{modes} are enabled.",
+  "focusHomeChooseMode": "Choose a mode to protect your attention.",
+  "focusStatusSelectApps": "Select apps to start",
+  "focusStatusBlockingNightAndSalah": "Night Discipline and Salah mode are blocking apps now",
+  "focusStatusBlockingNight": "Night Discipline is blocking apps now",
+  "focusStatusBlockingSalah": "Salah mode is blocking apps now",
+  "focusStatusAppsLocked": "Apps are locked now",
+  "focusStatusUnlockedUntil": "Unlocked until {time}",
+  "focusStatusNoMode": "No focus mode enabled",
+  "focusStatusReadyToLock": "Ready to lock {targets}",
+  "@focusHomeModeEnabled": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "@focusHomeModesEnabled": {
+    "placeholders": {
+      "modes": {
+        "type": "String"
+      }
+    }
+  },
+  "@focusStatusUnlockedUntil": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "@focusStatusReadyToLock": {
+    "placeholders": {
+      "targets": {
+        "type": "String"
+      }
+    }
+  },
+  "homeCountdownHms": "{hours}h {minutes}m {seconds}s",
+  "@homeCountdownHms": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      },
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "appLockDemoIntroTitle": "See how App Lock works",
+  "appLockDemoIntroSubtitle": "Stay in DeenFocus. On the next screen, tap Instagram to see it pause at prayer time.",
+  "appLockDemoStartButton": "Start the demo",
+  "appLockDemoTryOpeningApp": "Try opening Instagram",
+  "appLockDemoSalahModeBadge": "SALAH MODE",
+  "appLockDemoTimeToPray": "It’s time to pray",
+  "appLockDemoRemainingTime": "Remaining time: {time}",
+  "appLockDemoIvePrayed": "I’ve prayed {prayerName}",
+  "appLockDemoAlhamdulillah": "Alhamdulillah",
+  "appLockDemoPrayerCompleted": "{prayerName} completed",
+  "appLockDemoStreakIncreased": "Your prayer count increased",
+  "appLockDemoPrayerStreakLabel": "PRAYER STREAK",
+  "appLockDemoDayStreakLabel": "DAY STREAK",
+  "appLockDemoNextPrayerIn": "Next prayer in {minutes} minutes",
+  "appLockDemoStreakMotivation": "Keep going! Your consistency brings you closer to Allah.",
+  "appLockDemoCompletionSubtitle": "Pray. Check in once.\nGet back to your day.",
+  "appLockDemoCompletionBody": "App Lock gently pauses selected apps during Salah so you can focus on prayer — then continue when you’re ready.",
+  "appLockDemoContinueSetup": "Continue setup",
+  "appLockDemoAppMessages": "Messages",
+  "appLockDemoAppCalendar": "Calendar",
+  "appLockDemoAppPhotos": "Photos",
+  "appLockDemoAppCamera": "Camera",
+  "appLockDemoAppMail": "Mail",
+  "appLockDemoAppMaps": "Maps",
+  "appLockDemoAppWeather": "Weather",
+  "appLockDemoAppClock": "Clock",
+  "appLockDemoAppNotes": "Notes",
+  "appLockDemoAppSettings": "Settings",
+  "appLockDemoAppMusic": "Music",
+  "appLockDemoAppInstagram": "Instagram",
+  "@appLockDemoRemainingTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "@appLockDemoIvePrayed": {
+    "placeholders": {
+      "prayerName": {
+        "type": "String"
+      }
+    }
+  },
+  "@appLockDemoPrayerCompleted": {
+    "placeholders": {
+      "prayerName": {
+        "type": "String"
+      }
+    }
+  },
+  "@appLockDemoNextPrayerIn": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsPrayerUpdatesTitle": "Prayer Updates",
+  "settingsPrayerUpdatesSubtitle": "Live Activity for your next prayer on the Lock Screen",
+  "liveActivitySectionTitle": "Live Activities",
+  "liveActivityStayUpdatedTitle": "Stay updated at a glance",
+  "liveActivityStayUpdatedBody": "See your next prayer and its time directly on your Lock Screen.",
+  "liveActivityEnableLabel": "Enable Live Activity",
+  "liveActivityPromptNotNow": "Not now",
+  "liveActivityUnsupported": "Live Activities are not available on this device.",
+  "liveActivityPermissionNeeded": "Allow notifications so prayer updates can appear on your Lock Screen.",
+  "liveActivityPermissionButton": "Allow notifications",
+  "liveActivityStatusActive": "Live Activity is on",
+  "liveActivityStatusOff": "Live Activity is off",
+  "liveActivityEnabledPromptTitle": "Live Activity is on",
+  "liveActivityEnabledPromptBodyIos": "Prayer updates are now on your Lock Screen and Dynamic Island. Lock your phone to see your current and next prayer anytime.",
+  "liveActivityEnabledPromptBodyAndroid": "Prayer updates now show as an ongoing notification. Lock your phone or pull down the notification shade to check anytime.",
+  "liveActivityEnabledPromptButton": "Got it",
+  "liveActivityNowLabel": "Now",
+  "liveActivityUpdatedAt": "Updated at {time}",
+  "@liveActivityUpdatedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "liveActivityNextAt": "{prayer} at {time}",
+  "@liveActivityNextAt": {
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsPrayerAlarmsTitle": "Prayer Alarms",
+  "settingsPrayerAlarmsSubtitle": "Full prayer alarms that can break through Silent Mode",
+  "prayerAlarmsMasterLabel": "Enable Prayer Alarms",
+  "prayerAlarmsMasterSubtitle": "Schedule a native alarm for each selected prayer",
+  "prayerAlarmsSnoozeLabel": "Snooze duration",
+  "prayerAlarmsSnoozeMinutes": "{minutes} minutes",
+  "@prayerAlarmsSnoozeMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "prayerAlarmsPerPrayerSection": "Alarms by prayer",
+  "prayerAlarmsPermissionNeeded": "Allow alarm permission so prayer alarms can fire on time.",
+  "prayerAlarmsPermissionButton": "Allow alarms",
+  "prayerAlarmsFsiNeeded": "Allow full-screen alarms so they can appear over the lock screen. Without this, alarms still notify as a banner.",
+  "prayerAlarmsFsiButton": "Full-screen settings",
+  "prayerAlarmsUnsupported": "Native prayer alarms are not available on this device. Soft prayer notifications still work.",
+  "prayerAlarmsIosFallback": "On this iOS version, soft prayer notifications are used instead of AlarmKit.",
+  "prayerAlarmsDeniedTitle": "Alarm permission required",
+  "prayerAlarmsDeniedMessage": "Prayer Alarms stay off until you allow alarm permission. Soft prayer notifications are unaffected.",
+  "prayerAlarmsOpenSettings": "Open Settings",
+  "prayerAlarmsStatusReady": "Alarms are ready to schedule",
+  "prayerAlarmsStatusNeedsPermission": "Permission needed — alarms are not active",
+  "prayerAlarmsStatusFallback": "Using soft notifications on this device",
+  "prayerAlarmsStatusFsiOptional": "Alarms are on. Enable full-screen for lock-screen takeover.",
+  "prayerAlarmsCancel": "Not now",
+  "homePrayerAlarmEnableLabel": "Prayer Alarm",
+  "homePrayerAlarmEnableSubtitle": "Ring a native alarm at {prayerName}",
+  "@homePrayerAlarmEnableSubtitle": {
+    "placeholders": {
+      "prayerName": {
+        "type": "String"
+      }
+    }
+  },
+  "prayerAlarmBadge": "Prayer Alarm",
+  "prayerAlarmSubtitle": "Time to Pray",
+  "prayerAlarmTitle": "{prayerName} — Time to Pray",
+  "@prayerAlarmTitle": {
+    "placeholders": {
+      "prayerName": {
+        "type": "String"
+      }
+    }
+  },
+  "prayerAlarmIvePrayed": "I've Prayed",
+  "prayerAlarmDismiss": "Dismiss",
+  "prayerAlarmSnooze": "Snooze",
+  "appLockDemoAppPhone": "Phone",
+  "appLockDemoAppSafari": "Safari",
+  "appLockDemoAppFaceTime": "FaceTime",
+  "appLockDemoAppReminders": "Reminders",
+  "appLockDemoAppAppStore": "App Store",
+  "appLockDemoAppBooks": "Books",
+  "appLockDemoAppHealth": "Health",
+  "appLockDemoAppWallet": "Wallet",
+  "appLockDemoAppChrome": "Chrome",
+  "settingsAppDemoLabel": "App Demo",
+  "settingsAppDemoChooseModeTitle": "Experience App Lock",
+  "settingsAppDemoChooseModeSubtitle": "Choose a Focus Mode and see how selected apps pause — without leaving DeenFocus.",
+  "appLockDemoDone": "Done",
+  "appLockDemoSleepIntroTitle": "See how Sleep Mode works",
+  "appLockDemoSleepIntroSubtitle": "Stay in DeenFocus. On the next screen, tap Instagram to see it pause at bedtime.",
+  "appLockDemoSleepModeBadge": "SLEEP MODE",
+  "appLockDemoSleepLockTitle": "Time to wind down",
+  "appLockDemoSleepLockCta": "I’m ready to rest",
+  "appLockDemoSleepCompleted": "Sleep Mode protected",
+  "appLockDemoSleepRewardSubtitle": "Your night protection increased",
+  "appLockDemoSleepStreakLabel": "NIGHT STREAK",
+  "appLockDemoSleepRewardFooter": "Fajr reminder set for morning",
+  "appLockDemoSleepMotivation": "Rest well tonight so you can rise for Fajr with energy.",
+  "appLockDemoSleepCompletionSubtitle": "Quiet nights.\nClear mornings.",
+  "appLockDemoSleepCompletionBody": "Sleep Mode gently pauses selected apps at night so you can rest — then continue when you’re ready.",
+  "appLockDemoChildIntroTitle": "See how Child Mode works",
+  "appLockDemoChildIntroSubtitle": "Stay in DeenFocus. On the next screen, tap Instagram to see it lock when Child Mode is on.",
+  "appLockDemoChildModeBadge": "CHILD MODE",
+  "appLockDemoChildLockTitle": "Apps are protected",
+  "appLockDemoChildLockDetail": "Selected apps stay locked while Child Mode is on",
+  "appLockDemoChildLockCta": "Got it",
+  "appLockDemoChildCompleted": "Child Mode active",
+  "appLockDemoChildRewardSubtitle": "Your protection streak increased",
+  "appLockDemoChildStreakLabel": "SAFE STREAK",
+  "appLockDemoChildRewardFooter": "Exit anytime with your passcode",
+  "appLockDemoChildMotivation": "Peace of mind every time you hand over your phone.",
+  "appLockDemoChildCompletionSubtitle": "One tap safe mode.\nOnly what you allow.",
+  "appLockDemoChildCompletionBody": "Child Mode locks selected apps so your child only sees what’s safe — then you unlock when you’re ready.",
+  "appLockDemoSleepCompletionTitle": "Rest well tonight",
+  "appLockDemoChildCompletionTitle": "Peace of mind",
+  "settingsAppDemoPrayerCardSubtitle": "Pause distractions at Salah so you can pray with presence.",
+  "settingsAppDemoSleepCardSubtitle": "Protect your nights so rest comes easier — and Fajr feels lighter.",
+  "settingsAppDemoChildCardSubtitle": "Hand over your phone knowing only allowed apps stay open.",
+  "settingsAppDemoHomeFeaturesTitle": "Stay connected at a glance",
+  "settingsAppDemoHomeFeaturesSubtitle": "See how Home Screen widgets and Live Activity keep prayer times close — without opening the app.",
+  "settingsAppDemoWidgetsCardSubtitle": "Daily verse and prayer times on your Home Screen, always up to date.",
+  "settingsAppDemoLiveActivityCardSubtitle": "Current and next prayer on your Lock Screen and Dynamic Island.",
+  "settingsAppDemoTajweedCardSubtitle": "Recite an ayah and get instant tajweed feedback.",
+  "featureDemoTajweedTitle": "Tajweed",
+  "featureDemoTajweedIntroTitle": "See how Tajweed practice works",
+  "featureDemoTajweedIntroSubtitle": "Stay in DeenFocus. Open Tajweed drill, recite an ayah, and see word-by-word feedback.",
+  "featureDemoTajweedQuranCallout": "Tap Tajweed drill to start",
+  "featureDemoTajweedLegendCallout": "Color highlights show tajweed rules as you read",
+  "featureDemoTajweedReciteCallout": "Tap Recite & check tajweed",
+  "featureDemoTajweedDownloadCallout": "One-time download so practice works offline",
+  "featureDemoTajweedMicCallout": "Tap the mic and start reciting",
+  "featureDemoTajweedResultCallout": "See which words were correct, missed, or need work",
+  "featureDemoTajweedCompletionTitle": "Tajweed, ready",
+  "featureDemoTajweedCompletionSubtitle": "Recite with confidence, anytime.",
+  "featureDemoTajweedCompletionBody": "Open Quran → Tajweed drill to practice any ayah with on-device scoring — fully offline after the first download.",
+  "featureDemoTajweedSurahName": "Al-Fatihah",
+  "featureDemoTajweedBaqarahName": "Al-Baqarah",
+  "featureDemoTajweedSurahListSubtitle": "7 verses • Meccan",
+  "featureDemoTajweedBaqarahSubtitle": "286 verses • Medinan",
+  "featureDemoTajweedSurahHeaderSubtitle": "Al-Fatihah • 7 verses",
+  "featureDemoTajweedSurahMeta": "SURAH 1 • MECCAN",
+  "featureDemoTajweedAyahTranslation": "In the name of Allah, the Entirely Merciful, the Especially Merciful.",
+  "featureDemoTajweedPracticeTitle": "Al-Fatihah · 1:1",
+  "featureDemoTajweedPreparingTitle": "Preparing AI model",
+  "featureDemoTajweedPreparingBody": "One-time download so Tajweed practice works fully offline afterwards. This only happens once.",
+  "featureDemoTajweedResultEncouragement": "Keep practicing — listen to the reference and try again.",
+  "featureDemoTajweedStatCorrect": "Correct",
+  "featureDemoTajweedStatPronunciation": "Pronunciation",
+  "featureDemoTajweedStatWrong": "Wrong word",
+  "featureDemoTajweedStatMissed": "Missed",
+  "featureDemoTajweedStatExtra": "Extra",
+  "featureDemoContinue": "Continue",
+  "featureDemoSampleStatusTime": "9:41",
+  "featureDemoOfferWidgetManualBody": "Your device doesn’t allow apps to place widgets automatically. Add the Large DeenFocus widget from your Home Screen widget gallery.",
+  "featureDemoOfferWidgetManualTitle": "Add the widget from your Home Screen",
+  "featureDemoOfferNo": "No",
+  "featureDemoOfferYes": "Yes",
+  "featureDemoOfferLiveActivityTitle": "Want to enable Live Activity on your device?",
+  "featureDemoOfferWidgetsTitle": "Want to add this widget to your Home Screen?",
+  "featureDemoWidgetsTitle": "Widgets",
+  "featureDemoWidgetsIntroTitle": "See your Home Screen widgets",
+  "featureDemoWidgetsIntroSubtitle": "Stay in DeenFocus. Long-press the Home Screen, add a widget, and try all three sizes.",
+  "featureDemoWidgetsShowcaseCallout": "Long-press the Home Screen to edit widgets",
+  "featureDemoWidgetsDetailsTitle": "Glanceable prayer guidance",
+  "featureDemoWidgetsDetailsBody": "Your Medium widget shows today’s verse and all five prayer times — refreshed when you open DeenFocus.",
+  "featureDemoWidgetsCompletionTitle": "Widgets, ready",
+  "featureDemoWidgetsCompletionSubtitle": "Faith reminders on your Home Screen.",
+  "featureDemoWidgetsCompletionBody": "Add DeenFocus widgets from your phone’s widget gallery after this demo — then open the app once to sync.",
+  "featureDemoWidgetsHomeHint": "Wednesday, 13 August",
+  "featureDemoWidgetSampleDate": "Wed, Aug 13",
+  "featureDemoWidgetSampleVerse": "It is You we worship and You we ask for help.",
+  "featureDemoWidgetSampleSource": "Surah 1:5",
+  "featureDemoLiveActivityTitle": "Live Activity",
+  "featureDemoLiveActivityIntroTitle": "See Live Activity in action",
+  "featureDemoLiveActivityIntroSubtitle": "Stay in DeenFocus. Enable Live Activity in Settings, then see Lock Screen and Dynamic Island updates.",
+  "featureDemoLiveActivityShowcaseCallout": "Tap Prayer Calculation",
+  "featureDemoLiveActivityDetailsTitle": "Prayer updates, always visible",
+  "featureDemoLiveActivityDetailsBody": "Live Activity keeps Maghrib, Isha, and the countdown close on your Lock Screen — turn it on in Settings anytime.",
+  "featureDemoLiveActivityCompletionTitle": "Live Activity, ready",
+  "featureDemoLiveActivityCompletionSubtitle": "Next prayer, always nearby.",
+  "featureDemoLiveActivityCompletionBody": "Enable Live Activity in Settings → Prayer Calculation to show prayer updates on your Lock Screen.",
+  "featureDemoLiveActivityLockHint": "Wednesday, 13 August",
+  "featureDemoLiveActivitySampleTime": "6:48 PM",
+  "featureDemoLiveActivitySampleNextTime": "8:11 PM",
+  "featureDemoWidgetsIntroSubtitleIos": "Stay in DeenFocus. Long-press the Home Screen, add a widget, and try all three sizes.",
+  "featureDemoWidgetsIntroSubtitleAndroid": "Stay in DeenFocus. Long-press the Home Screen, open the widget picker, and try all three sizes.",
+  "featureDemoWidgetsLongPressCalloutIos": "Long-press the Home Screen to edit widgets",
+  "featureDemoWidgetsLongPressCalloutAndroid": "Long-press the Home Screen to edit widgets",
+  "featureDemoWidgetsAddCallout": "Tap + to choose a DeenFocus widget",
+  "featureDemoWidgetsAddSlotLabel": "Add Widget",
+  "featureDemoWidgetsGalleryTitle": "Choose a DeenFocus widget",
+  "featureDemoWidgetsGallerySubtitle": "Switch between Small, Medium, and Large — then add it to your Home Screen.",
+  "featureDemoWidgetsAddCta": "Add Widget",
+  "featureDemoWidgetsAddCtaAndroid": "Add widget",
+  "featureDemoWidgetsChangeCta": "Change size",
+  "featureDemoWidgetSizeSmall": "Small",
+  "featureDemoWidgetSizeMedium": "Medium",
+  "featureDemoWidgetSizeLarge": "Large",
+  "featureDemoWidgetSizeSmallSubtitle": "Compact prayer times at a glance",
+  "featureDemoWidgetSizeMediumSubtitle": "Daily verse plus all five prayers",
+  "featureDemoWidgetSizeLargeSubtitle": "Prayer progress with today’s schedule",
+  "featureDemoLiveActivityIntroSubtitleIos": "Stay in DeenFocus. Enable Live Activity in Settings, then see Lock Screen and Dynamic Island updates.",
+  "featureDemoLiveActivityIntroSubtitleAndroid": "Stay in DeenFocus. Enable Live Activity in Settings, then see the ongoing prayer notification and shade.",
+  "featureDemoLiveOpenPrayerCalcCallout": "Tap Prayer Calculation",
+  "featureDemoLiveEnableToggleCallout": "Turn on Enable Live Activity",
+  "featureDemoLiveLockScreenCallout": "Your prayer Live Activity on the Lock Screen",
+  "featureDemoLiveCompactTitle": "Compact Dynamic Island",
+  "featureDemoLiveCompactCallout": "Current prayer stays visible at the top",
+  "featureDemoLiveExpandCta": "Expand Dynamic Island",
+  "featureDemoLiveExpandedTitle": "Expanded Dynamic Island",
+  "featureDemoLiveExpandedCallout": "See current time and the next prayer together",
+  "featureDemoLiveActivityCompletionSubtitleIos": "Lock Screen and Dynamic Island, ready.",
+  "featureDemoLiveActivityCompletionSubtitleAndroid": "Ongoing prayer updates, ready.",
+  "featureDemoLiveActivityCompletionBodyIos": "Enable Live Activity in Settings → Prayer Calculation to show prayer updates on your Lock Screen and Dynamic Island.",
+  "featureDemoLiveActivityCompletionBodyAndroid": "Enable Live Activity in Settings → Prayer Calculation to show an ongoing prayer notification on Android.",
+  "featureDemoAndroidStatusBarHint": "Ongoing notification",
+  "featureDemoAndroidOngoingTitle": "Live prayer notification",
+  "featureDemoAndroidOngoingCallout": "Silent ongoing update — current and next prayer",
+  "featureDemoAndroidOpenShadeCta": "Open notification shade",
+  "featureDemoAndroidShadeTitle": "Notification shade",
+  "featureDemoAndroidShadeCallout": "Expand to see the full current and next prayer status",
+  "featureDemoAndroidOngoingBadge": "Ongoing",
+  "appLockDemoOfferPrayerTitle": "Ready to try Prayer Mode?",
+  "appLockDemoOfferSleepTitle": "Ready to try Sleep Mode?",
+  "appLockDemoOfferChildTitle": "Ready to try Child Mode?",
+  "appLockDemoOfferPrayerCta": "Enable Prayer Mode",
+  "appLockDemoOfferSleepCta": "Enable Sleep Mode",
+  "appLockDemoOfferChildCta": "Enable Child Mode",
+  "appLockDemoOfferNotNow": "Not now",
+  "nightlyWrapUpPrayersTitle": "Finish today's prayers",
+  "nightlyWrapUpPrayersBody": "Mark any unfinished or missed prayers to protect your Prayer Count.",
+  "nightlyWrapUpChecklistTitle": "Complete your Daily Checklist",
+  "nightlyWrapUpChecklistBody": "A few checklist items are still open — wrap up your day with intention.",
+  "nightlyWrapUpBothTitle": "Wrap up your day",
+  "nightlyWrapUpBothBody": "Mark remaining prayers and finish your Daily Checklist before the day ends.",
+  "cycleModeEndedNotificationTitle": "Cycle Mode has ended",
+  "cycleModeEndedNotificationBody": "Your Cycle Mode is now off. You can resume praying. If you want to change your Cycle Mode dates, tap here to edit them.",
+  "libraryHomeTitle": "Islamic Library",
+  "libraryHomeSubtitle": "Learn Hadith, duas, the 99 Names, and more",
+  "libraryHubTitle": "Islamic Library",
+  "libraryModuleQuran": "Quran",
+  "libraryModuleQuranSub": "Read, listen, and practice tajweed",
+  "libraryModuleHadith": "Hadith",
+  "libraryModuleHadithSub": "Collections from authentic sources",
+  "libraryModuleDuas": "Duas & Adhkar",
+  "libraryModuleDuasSub": "Morning, evening, and daily remembrance",
+  "libraryModulePrayerMethods": "Prayer & Islamic Methods",
+  "libraryModulePrayerMethodsSub": "Wudu, salah, hajj, and more",
+  "libraryModuleFiqh": "Fiqh & Traditions",
+  "libraryModuleFiqhSub": "Sunni, Shia, madhabs, Ahl-e Hadith, and more",
+  "libraryModuleNames": "99 Names of Allah",
+  "libraryModuleNamesSub": "Learn and reflect on Asma ul-Husna",
+  "libraryModulePillarsIslam": "Pillars of Islam",
+  "libraryModulePillarsIslamSub": "The five foundations of faith in action",
+  "libraryModulePillarsIman": "Pillars of Iman",
+  "libraryModulePillarsImanSub": "The six articles of belief",
+  "libraryModuleProphets": "Prophet Muhammad",
+  "libraryModuleProphetsSub": "His life, mission, and timeless lessons",
+  "libraryModuleOccasions": "Islamic Occasions",
+  "libraryModuleOccasionsSub": "Ramadan, Eid, Hajj, and sacred days",
+  "libraryKeyLesson": "Key lesson",
+  "libraryCardProgress": "{current} of {total}",
+  "@libraryCardProgress": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryPrevious": "Previous",
+  "libraryNext": "Next",
+  "libraryBookmark": "Bookmark",
+  "libraryCopy": "Copy",
+  "libraryShare": "Share",
+  "libraryCopied": "Copied to clipboard",
+  "libraryShareCopiedHint": "Copied — paste to share",
+  "libraryShareReference": "Reference",
+  "contentShareIntro": "Hey there! 👋 Check out DeenFocus — an app for Quran, Salah, and learning. I’m sharing this content from the app with you. 🤍",
+  "contentShareExplore": "Explore DeenFocus:",
+  "contentShareFailed": "Couldn’t share right now. Please try again.",
+  "libraryBookmarkSaved": "Bookmark saved",
+  "libraryBookmarkRemoved": "Bookmark removed",
+  "libraryTranslation": "Translation",
+  "libraryTransliteration": "Transliteration",
+  "libraryMeaning": "Meaning",
+  "libraryBookmarksTitle": "Saved learning items",
+  "libraryBookmarksSubtitle": "Hadith, duas, names, fiqh, and more",
+  "libraryBookmarksEmpty": "No saved items yet. Tap Bookmark on any learning item to save it here.",
+  "libraryMarkCompleted": "Mark completed",
+  "librarySectionCompleted": "Completed",
+  "libraryReflection": "Reflection",
+  "libraryComingSoonTitle": "Coming soon",
+  "libraryComingSoonBody": "This module is being prepared. Check back in a future update.",
+  "librarySearchHint": "Search…",
+  "libraryHubSearchHint": "Search Learning…",
+  "libraryHubSearchSections": "Sections",
+  "libraryHubSearchTopics": "Topics",
+  "librarySearchEmpty": "No matching items",
+  "libraryItemCount": "{count} items",
+  "@libraryItemCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "librarySearchResultCount": "{shown} of {total}",
+  "@librarySearchResultCount": {
+    "placeholders": {
+      "shown": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryContinueFrom": "Continue · {number}",
+  "@libraryContinueFrom": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryInProgress": "In progress",
+  "libraryReference": "Reference: {source}",
+  "@libraryReference": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryDuaCount": "{count} duas",
+  "@libraryDuaCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryDuaCategoryMorning": "Morning",
+  "libraryDuaCategoryEvening": "Evening",
+  "libraryDuaCategoryDailyLife": "Daily Life",
+  "libraryDuaCategorySleep": "Sleep",
+  "libraryDuaCategoryFood": "Food",
+  "libraryDuaCategoryTravel": "Travel",
+  "libraryDuaCategoryIllness": "Illness",
+  "libraryDuaCategoryProtection": "Protection",
+  "libraryDuaCategoryForgiveness": "Forgiveness",
+  "libraryDuaCategoryParents": "Parents",
+  "libraryHadithCount": "{count} hadith",
+  "@libraryHadithCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryHadithNarrator": "Narrator:",
+  "libraryHadithSource": "Source:",
+  "libraryHadithCollectionBukhari": "Sahih al-Bukhari",
+  "libraryHadithCollectionMuslim": "Sahih Muslim",
+  "libraryHadithCollectionRiyad": "Riyad us-Saliheen",
+  "libraryHadithCollectionNawawi": "40 Hadith Nawawi",
+  "libraryHadithCollectionHisnul": "Hisnul Muslim",
+  "libraryGuideStepCount": "{count} steps",
+  "@libraryGuideStepCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryGuideStepLabel": "Step {current} of {total}",
+  "@libraryGuideStepLabel": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryGuideWudu": "Wudu",
+  "libraryGuideSalah": "Salah",
+  "libraryGuideGhusl": "Ghusl",
+  "libraryGuideTayammum": "Tayammum",
+  "libraryGuideJanazah": "Janazah Prayer",
+  "libraryGuideUmrah": "Umrah",
+  "libraryGuideHajj": "Hajj",
+  "libraryGuideFasting": "Fasting",
+  "libraryGuideZakat": "Zakat",
+  "libraryGuideTawbah": "Tawbah",
+  "libraryOccasionImportance": "Importance",
+  "libraryOccasionVirtues": "Virtues",
+  "libraryOccasionRecommendedActs": "Recommended acts",
+  "libraryFiqhOverview": "Overview",
+  "libraryFiqhKeyPoints": "Key points",
+  "libraryFiqhDifferences": "Notable differences",
+  "libraryFiqhCommonGround": "Common ground",
+  "insightsCompleted": "Completed",
+  "insightsInProgress": "In Progress",
+  "insightsKeepGoingTitle": "Keep going!",
+  "insightsKeepGoingBody": "You're making great progress. Every prayer counts.",
+  "insightsAchievementsUnlockedLabel": "Achievements Unlocked",
+  "insightsAchievementsCount": "{unlocked} / {total}",
+  "@insightsAchievementsCount": {
+    "placeholders": {
+      "unlocked": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "achievementDescFirstPrayer": "Prayed your first prayer.",
+  "achievementDescSevenPrayerStreak": "Complete 7 prayers in a row.",
+  "achievementDescThirtyPrayerStreak": "Complete 30 prayers in a row.",
+  "achievementDescFajrWarrior": "Pray Fajr on 14 days.",
+  "achievementDescFajrChampion": "Pray Fajr on 30 days.",
+  "achievementDescFiveADay": "Complete all five prayers in one day.",
+  "achievementDescPerfectWeek": "Complete every prayer for 7 days in a row.",
+  "achievementDescPerfectMonth": "Complete every prayer for 30 days in a row.",
+  "achievementDescQuranReader": "Read Quran on 7 days.",
+  "achievementDescQuranDevotee": "Read Quran on 30 days.",
+  "achievementDescDhikrStarter": "Complete dhikr on 7 days.",
+  "achievementDescDhikrMaster": "Complete dhikr on 30 days.",
+  "achievementDescNightWorshipper": "Pray Tahajjud on 7 days.",
+  "achievementDescMasjidCompanion": "Visit the masjid 7 times.",
+  "achievementDescDistractionDefender": "Stay distraction-free for 7 days.",
+  "achievementDescCycleGuardian": "Protect your streak with Cycle Mode for 7 days.",
+  "achievementDescProtectedMonth": "Protect your streak with Cycle Mode for 30 days.",
+  "achievementDescConsistencyChampion": "Stay consistent for 100 days.",
+  "achievementDescSixMonthJourney": "Keep going for 180 days.",
+  "achievementDescDeenFocusMaster": "Reach DeenFocus Master (Level 15).",
+  "dailyChecklistOptional": "Optional",
+  "dailyChecklistIstighfar": "Istighfar",
+  "dailyChecklistSalawat": "Salawat / Durood",
+  "dailyChecklistControlAngerSpeakKindly": "Control anger / Speak kindly",
+  "digitalBalanceTitle": "Digital Balance",
+  "digitalBalanceSubtitle": "See where your time is going",
+  "digitalBalanceViewCta": "View Digital Balance →",
+  "digitalBalanceTodayLabel": "Today",
+  "digitalBalanceDeenFocus": "DeenFocus",
+  "digitalBalanceOtherApps": "Other apps",
+  "digitalBalanceTodayPhoneTime": "Today's Phone Time",
+  "digitalBalanceWhereTimeGoes": "Where Your Time Goes",
+  "digitalBalanceViewAllApps": "View All Apps",
+  "digitalBalanceAllAppsTitle": "All Apps",
+  "digitalBalanceNoApps": "No app usage recorded for today yet.",
+  "digitalBalanceDeenVsDigital": "Deen vs. Digital Time",
+  "digitalBalanceYourWeek": "Your Week",
+  "digitalBalanceThisWeek": "This week",
+  "digitalBalancePhoneUsageLegend": "Phone usage",
+  "digitalBalanceDailyInsight": "Daily Insight",
+  "digitalBalanceInsightKeepGoing": "Every minute spent strengthening your Deen matters.",
+  "digitalBalanceInsightWeekHigher": "Your DeenFocus time is higher this week than last week. MashaAllah!",
+  "digitalBalanceInsightQuietDay": "A quiet day so far. Time in DeenFocus will appear here.",
+  "digitalBalanceGoalTitle": "Your Deen Time Goal",
+  "digitalBalanceAdjustGoal": "Adjust Goal",
+  "digitalBalanceGoalReached": "You reached today's Deen time goal. MashaAllah!",
+  "digitalBalanceGoalSheetTitle": "Daily Deen time",
+  "digitalBalanceGoalCustomHint": "Minutes per day",
+  "digitalBalanceGoalSave": "Save",
+  "digitalBalanceGoal15": "15 min",
+  "digitalBalanceGoal30": "30 min",
+  "digitalBalanceGoal45": "45 min",
+  "digitalBalanceGoal60": "1 hour",
+  "digitalBalancePermissionTitle": "Understand Your Digital Habits",
+  "digitalBalancePermissionBody": "Allow DeenFocus to access your app usage information so you can see where your time goes and how much time you're giving to your Deen.",
+  "digitalBalanceEnableUsage": "Enable App Usage",
+  "digitalBalanceMaybeLater": "Maybe Later",
+  "digitalBalanceUnavailableTitle": "App usage isn't available here",
+  "digitalBalanceUnavailableBody": "Apple does not let DeenFocus read other apps' Screen Time on this iPhone, so Digital Balance cannot show usage totals yet. Your prayers, streaks, Focus blocking, and DeenFocus insights still work as usual.",
+  "digitalBalanceInfoTitle": "About Digital Balance",
+  "digitalBalanceInfoBody": "Digital Balance helps you see where your time is going and how much of it you're giving to your Deen. Usage stays on your device.",
+  "digitalBalanceDurationMinutes": "{minutes}m",
+  "@digitalBalanceDurationMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "digitalBalanceDurationHours": "{hours}h",
+  "@digitalBalanceDurationHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "digitalBalanceDurationHoursMinutes": "{hours}h {minutes}m",
+  "@digitalBalanceDurationHoursMinutes": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "digitalBalancePercentShort": "DeenFocus · {percent}% of phone time",
+  "@digitalBalancePercentShort": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "digitalBalancePercentOfPhoneTime": "DeenFocus = {percent}% of your phone time",
+  "@digitalBalancePercentOfPhoneTime": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "digitalBalancePercentToday": "{percent}% of today's phone time",
+  "@digitalBalancePercentToday": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "digitalBalanceRingLabel": "{percent}%\nDeenFocus",
+  "@digitalBalanceRingLabel": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "digitalBalanceWeekMoreDeen": "↑ {percent}% more DeenFocus time than last week",
+  "@digitalBalanceWeekMoreDeen": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "digitalBalanceInsightTimeToday": "You spent {duration} in DeenFocus today. Keep building the habit.",
+  "@digitalBalanceInsightTimeToday": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "digitalBalanceInsightIncreasedYesterday": "Your DeenFocus time increased by {percent}% compared with yesterday.",
+  "@digitalBalanceInsightIncreasedYesterday": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "digitalBalanceGoalPerDay": "{goal} / day",
+  "@digitalBalanceGoalPerDay": {
+    "placeholders": {
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "digitalBalanceGoalProgress": "{current} / {goal}",
+  "@digitalBalanceGoalProgress": {
+    "placeholders": {
+      "current": {
+        "type": "String"
+      },
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "digitalBalanceMinutesToGoal": "{minutes} minutes to reach today's goal",
+  "@digitalBalanceMinutesToGoal": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "tajweedPracticeTitle": "Tajweed Practice",
+  "tajweedPracticeAyahTitle": "{surah} · {ref}",
+  "@tajweedPracticeAyahTitle": {
+    "placeholders": {
+      "surah": {
+        "type": "String"
+      },
+      "ref": {
+        "type": "String"
+      }
+    }
+  },
+  "tajweedDownloadTitle": "Preparing AI model",
+  "tajweedDownloadFailedTitle": "Could not prepare AI model",
+  "tajweedDownloadBody": "One-time download so Tajweed practice works fully offline afterwards. This only happens once.",
+  "tajweedDownloadFinishing": "Finishing setup…",
+  "tajweedDownloadCanLeave": "You can leave this screen — the download continues in the background.",
+  "tajweedDownloadTryAgain": "Try again",
+  "tajweedDownloadPleaseTryAgain": "Please try again.",
+  "tajweedErrorFeatureDisabled": "AI Tajweed practice is turned off. Enable it in Settings first.",
+  "tajweedErrorModelMissing": "The AI model is not installed yet.",
+  "tajweedErrorModelDownloadFailed": "Downloading the AI model failed. Check your connection and try again.",
+  "tajweedErrorModelLoadFailed": "The AI model could not be loaded on this device.",
+  "tajweedErrorCouldNotPrepare": "Could not prepare the AI model.",
+  "tajweedErrorUnsupported": "AI Tajweed practice is not available on this device.",
+  "sharePromoTitle": "Check out this on DeenFocus 🌙",
+  "sharePromoBody": "A simple app to help you stay focused on your Deen, pray on time and build better habits.",
+  "sharePromoDownloadHeading": "Download DeenFocus:",
+  "sharePromoAppStoreLine": "🍎 App Store: {url}",
+  "sharePromoPlayStoreLine": "🤖 Google Play: {url}",
+  "shareBrandName": "DeenFocus",
+  "shareBrandTagline": "Your companion for a better Deen, every day.",
+  "shareDownloadCta": "Download DeenFocus",
+  "shareAppStoreBadge": "App Store",
+  "sharePlayStoreBadge": "Google Play",
+  "shareFailed": "Unable to share. Please try again.",
+  "@sharePromoAppStoreLine": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "@sharePromoPlayStoreLine": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "insightsRatio": "{done} / {possible}",
+  "@insightsRatio": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "possible": {
+        "type": "int"
+      }
+    }
+  },
+  "insightsCompactRatio": "{done}/{possible}",
+  "@insightsCompactRatio": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "possible": {
+        "type": "int"
+      }
+    }
+  },
+  "insightsPercent": "{value}%",
+  "@insightsPercent": {
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "insightsFocusScoreValue": "{score} / 100",
+  "@insightsFocusScoreValue": {
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "insightsWeekNumber": "W{week}",
+  "@insightsWeekNumber": {
+    "placeholders": {
+      "week": {
+        "type": "int"
+      }
+    }
+  },
+  "insightsLevelName1": "New Beginning",
+  "insightsLevelName2": "Getting Started",
+  "insightsLevelName3": "Building the Habit",
+  "insightsLevelName4": "Steady Worshipper",
+  "insightsLevelName5": "Consistent Heart",
+  "insightsLevelName6": "Prayer Keeper",
+  "insightsLevelName7": "Dedicated Servant",
+  "insightsLevelName8": "Strong Routine",
+  "insightsLevelName9": "Devoted Worshipper",
+  "insightsLevelName10": "Steadfast",
+  "insightsLevelName11": "Deepening Faith",
+  "insightsLevelName12": "Strong Consistency",
+  "insightsLevelName13": "Devotion Leader",
+  "insightsLevelName14": "Exceptional Consistency",
+  "insightsLevelName15": "DeenFocus Master",
+  "lockScreenOptionsTitle": "Lock Screen Style",
+  "lockScreenOptionsSubtitle": "Choose how prayer reminders appear",
+  "lockScreenOptionsHint": "Tap a style to open the full-screen layout.",
+  "lockScreenDefaultBadge": "Default",
+  "lockScreenSelectedBadge": "Selected",
+  "lockScreenPreviewLabel": "Preview",
+  "lockScreenStyleClassic": "Prayer reminder",
+  "lockScreenStyleTasbih": "Tasbih counter",
+  "lockScreenStyleVerse": "Daily verse",
+  "lockScreenStyleDua": "Daily du'a",
+  "lockScreenStyleQuiz": "Knowledge check",
+  "lockScreenStyleTimes": "Prayer times",
+  "lockScreenStyleCountdown": "Countdown",
+  "lockScreenStyleHold": "Hold to confirm",
+  "lockScreenStyleType": "Type to confirm",
+  "lockScreenStyleMinimal": "Minimal Focus",
+  "lockScreenItsTimeToPray": "It's time to pray:",
+  "lockScreenRemainingTime": "Remaining time: {time}",
+  "@lockScreenRemainingTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "lockScreenRemindLater": "Remind Me Later",
+  "lockScreenNextVerse": "Next verse",
+  "lockScreenVerseForToday": "Verse for today",
+  "lockScreenDuaForToday": "Du'a for today",
+  "lockScreenTapToCount": "Tap anywhere to count",
+  "lockScreenHoldHint": "Press and hold to confirm",
+  "lockScreenTypeHint": "Type {word} to confirm",
+  "@lockScreenTypeHint": {
+    "placeholders": {
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "lockScreenTypeWord": "ALHAMDULILLAH",
+  "lockScreenConfirmBeforeAllah": "Confirm before Allah that you have prayed.",
+  "lockScreenQuizCategory": "Prayer",
+  "lockScreenQuizQuestion": "How many daily prayers are obligatory?",
+  "lockScreenQuizA": "Three",
+  "lockScreenQuizB": "Four",
+  "lockScreenQuizC": "Five",
+  "lockScreenQuizCorrect": "Correct",
+  "lockScreenQuizIncorrect": "Incorrect",
+  "lockScreenQuizComplete": "Knowledge check complete",
+  "lockScreenQuizCategoryFasting": "Fasting",
+  "lockScreenQuizCategoryPillars": "Pillars",
+  "lockScreenQuizQ2": "In which month do Muslims fast?",
+  "lockScreenQuizQ2A": "Shawwal",
+  "lockScreenQuizQ2B": "Ramadan",
+  "lockScreenQuizQ2C": "Muharram",
+  "lockScreenQuizQ3": "Which is the first pillar of Islam?",
+  "lockScreenQuizQ3A": "Salah",
+  "lockScreenQuizQ3B": "Shahada",
+  "lockScreenQuizQ3C": "Hajj",
+  "lockScreenTimeUp": "Time's up",
+  "lockScreenHoldRelease": "Keep holding to confirm",
+  "lockScreenCountProgress": "{current} of {total}",
+  "@lockScreenCountProgress": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "lockScreenVerseTranslation": "So remember Me; I will remember you.",
+  "lockScreenVerseRef": "Quran 2:152",
+  "lockScreenDuaTransliteration": "Rabbana atina fid-dunya hasanah",
+  "lockScreenDuaTranslation": "Our Lord, give us good in this world and good in the Hereafter.",
+  "lockScreenDuaSource": "Al-Baqarah 2:201",
+  "lockScreenSampleRemaining": "2h 34m",
+  "lockScreenDhikrAstaghfirullah": "Astaghfirullah",
+  "lockScreenDhikrSubhanAllah": "SubhanAllah",
+  "lockScreenDhikrAlhamdulillah": "Alhamdulillah",
+  "lockScreenDhikrAllahuAkbar": "Allahu Akbar",
+  "homeTajweedPromoTitle": "Quran AI Tajweed",
+  "homeTajweedPromoBody": "Recite any verse and get instant AI feedback on your Tajweed.",
+  "homeTajweedPromoCta": "Practice Tajweed",
+  "homeTajweedPromoAiFeedback": "AI Feedback",
+  "homeTajweedPromoWordAccuracy": "{percent}% Word Accuracy",
+  "@homeTajweedPromoWordAccuracy": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "homeLockScreenPromoTitle": "Lock Screen Styles",
+  "homeLockScreenPromoBody": "Personalize your lock screen with beautiful Islamic designs and helpful reminders.",
+  "homeLockScreenPromoCta": "Explore Styles",
+  "homeFullScreenAlarmPromoTitle": "Full Screen AlarmKit at Prayer Time",
+  "homeFullScreenAlarmPromoBody": "Stay on track with a calm, distraction-free full screen alert when it's time to pray.",
+  "homeFullScreenAlarmPromoCta": "Enable Prayer Alarms",
+  "homeFullScreenAlarmPromoSlideToStop": "Slide to stop",
+  "homePromoNewBadge": "NEW",
+  "homeReadQuranPromoTitle": "Read Quran",
+  "homeReadQuranPromoSubtitle": "Read, listen & practice tajweed",
+  "homeReadQuranPromoCta": "Open Quran",
+  "homeReadQuranPromoNewBadge": "New",
+  "cycleModeActiveStatus": "{days, plural, =0{Streak protected • Ends today} =1{Streak protected • Ends tomorrow} other{Streak protected • Ends in {days} days}}",
+  "@cycleModeActiveStatus": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "cycleModeProtectPrayerStreakSubtitle": "Keep your streak intact during cycle days",
+  "cycleModeExcludeFromStatisticsSubtitle": "Don't count cycle days in your prayer stats",
+  "homePromoPreviewCity": "Lahore",
+  "focusScreenTimeAuthPasscodeRequired": "This iPhone needs a device passcode before Apple will allow Screen Time access. Set a passcode in iPhone Settings, then try again.",
+  "focusScreenTimeAuthCanceled": "Screen Time access was canceled before Apple finished granting it. Please try again and complete the Apple prompt.",
+  "focusScreenTimeAuthConflict": "Another app is already managing Family Controls on this iPhone. Turn that off first, then try again.",
+  "focusScreenTimeAuthInvalidAccount": "Sign in with a valid iCloud account on this iPhone, then try Screen Time access again.",
+  "focusScreenTimeAuthNetwork": "This iPhone needs an internet connection before Apple can grant Screen Time access.",
+  "focusScreenTimeAuthRestricted": "Family Controls is restricted on this iPhone, so DeenFocus cannot request Screen Time access here.",
+  "focusScreenTimeAuthUnavailable": "Family Controls is currently unavailable on this iPhone.",
+  "focusScreenTimeAuthIosVersion": "Screen Time app blocking requires iOS 16 or later.",
+  "focusScreenTimeAuthInvalidArgument": "The Screen Time authorization request was invalid. Please try again.",
+  "focusScreenTimeAuthFailedGeneric": "Screen Time access could not be granted on this iPhone.",
+  "widgetLockCountdownHoursMinutes": "In {hours}h {minutes}m",
+  "widgetLockCountdownMinutes": "In {minutes}m",
+  "@widgetLockCountdownHoursMinutes": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      },
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "@widgetLockCountdownMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "lockScreenRecommendedBadge": "Recommended"
 }

@@ -9,6 +9,8 @@ import ManagedSettings
 import CoreLocation
 import MapKit
 import UserNotifications
+import MediaPlayer
+import FirebaseCore
 
 /// Shared with `FocusDeviceActivityScheduler` / shield extension (no iOS 16 gate — used for theme prefs from any OS version).
 private enum FocusShieldThemeUserDefaults {
@@ -30,17 +32,61 @@ private enum ManagedSettingsStoreHolder {
   private let qiblaEventChannelName = "com.app.deenly.deenly/qibla_compass_events"
   private let widgetChannelName = "com.app.deenly.deenly/widgets"
   private let locationSearchChannelName = "com.app.deenly.deenly/location_search"
+  private let nowPlayingChannelName = "com.app.deenly.deenly/now_playing"
+  private let appUsageChannelName = "com.app.deenly.deenly/app_usage"
+  // Prayer alarms use PrayerAlarmBridge (`com.app.deenly.deenly/prayer_alarm`).
   private let qiblaHeadingStreamHandler = QiblaHeadingStreamHandler()
   private let widgetAppGroup = "group.com.rnr.deenfocus"
+  private let tajweedChannelHandler = TajweedChannelHandler()
+  private let quranTranslationChannelHandler = QuranTranslationChannelHandler()
+
+  override init() {
+    // Messaging may swizzle AppDelegate before didFinishLaunching. Configure
+    // here so COR000003 does not fire when the Messaging proxy starts.
+    if FirebaseApp.app() == nil {
+      FirebaseApp.configure()
+    }
+    super.init()
+  }
 
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
-    GeneratedPluginRegistrant.register(with: self)
+    // Meta App Events — must run early for install/launch attribution.
+    MetaAppEventsBridge.application(
+      application,
+      didFinishLaunchingWithOptions: launchOptions
+    )
+    let launchT0 = CFAbsoluteTimeGetCurrent()
+    func logPhase(_ name: String, since: CFAbsoluteTime = launchT0) {
+      let deltaMs = (CFAbsoluteTimeGetCurrent() - since) * 1000
+      let absMs = (CFAbsoluteTimeGetCurrent() - launchT0) * 1000
+      // Use interpolation — NSLog("%s", swiftString) crashes (expects C string).
+      NSLog("[DeenFocus][Startup] \(name) +\(String(format: "%.1f", deltaMs)) ms (abs \(String(format: "%.1f", absMs)) ms)")
+    }
 
-    if let registrar = self.registrar(forPlugin: "QiblaCompassPlugin") {
+    NSLog("[DeenFocus][Startup] didFinishLaunching begin")
+
+    PrayerLiveActivityBridge.registerBackgroundTasks()
+
+    // All plugins before the engine entrypoint — deferring media/Superwall onto
+    // Home's first frame previously made launch feel worse (main-thread +load
+    // competing with first paint). Keep timing logs to find slow registrars.
+    let pluginsT0 = CFAbsoluteTimeGetCurrent()
+    TimedPluginRegistrant.register(with: self)
+    logPhase("1_plugins done", since: pluginsT0)
+
+    // Required for Lock Screen / Control Center Now Playing. audio_service
+    // registers MPRemoteCommandCenter targets; iOS still needs this flag.
+    application.beginReceivingRemoteControlEvents()
+
+    // Use a dedicated registrar key for app channels (not a real plugin class).
+    let channelsT0 = CFAbsoluteTimeGetCurrent()
+    if let registrar = self.registrar(forPlugin: "DeenFocusAppChannels") {
       let messenger = registrar.messenger()
+      MetaAppEventsBridge.register(with: messenger)
+
       let focusMethodChannel = FlutterMethodChannel(
         name: focusMethodChannelName,
         binaryMessenger: messenger
@@ -61,10 +107,21 @@ private enum ManagedSettingsStoreHolder {
         name: locationSearchChannelName,
         binaryMessenger: messenger
       )
+      let nowPlayingChannel = FlutterMethodChannel(
+        name: nowPlayingChannelName,
+        binaryMessenger: messenger
+      )
+      let appUsageChannel = FlutterMethodChannel(
+        name: appUsageChannelName,
+        binaryMessenger: messenger
+      )
       let qiblaEventChannel = FlutterEventChannel(
         name: qiblaEventChannelName,
         binaryMessenger: messenger
       )
+
+      PrayerAlarmBridge.register(messenger: messenger)
+      PrayerLiveActivityBridge.register(messenger: messenger)
 
       focusMethodChannel.setMethodCallHandler { call, result in
         switch call.method {
@@ -119,6 +176,15 @@ private enum ManagedSettingsStoreHolder {
         }
       }
 
+      nowPlayingChannel.setMethodCallHandler { call, result in
+        switch call.method {
+        case "setArtwork":
+          self.setNowPlayingArtwork(call: call, result: result)
+        default:
+          result(FlutterMethodNotImplemented)
+        }
+      }
+
       locationSearchChannel.setMethodCallHandler { call, result in
         switch call.method {
         case "search":
@@ -141,16 +207,75 @@ private enum ManagedSettingsStoreHolder {
         }
       }
 
+      appUsageChannel.setMethodCallHandler { call, result in
+        IosAppUsageBridge.handle(call: call, result: result)
+      }
+
       qiblaEventChannel.setStreamHandler(qiblaHeadingStreamHandler)
+      tajweedChannelHandler.register(messenger: messenger)
+      quranTranslationChannelHandler.register(messenger: messenger)
+      SuperwallDonationBridge.register(messenger: messenger)
+      logPhase("2_app method channels registered", since: channelsT0)
+    } else {
+      NSLog("[DeenFocus][Startup] ERROR: could not obtain Flutter registrar")
     }
 
     UNUserNotificationCenter.current().delegate = self
-    FocusIOSDebugLogger.append(
-      "ios.app.launch",
-      "app launched exportedLogPath=\(FocusIOSDebugLogger.path() ?? "nil")"
-    )
+    // File I/O for debug log must not block first frame — defer.
+    DispatchQueue.global(qos: .utility).async {
+      FocusIOSDebugLogger.append(
+        "ios.app.launch",
+        "app launched exportedLogPath=\(FocusIOSDebugLogger.path() ?? "nil")"
+      )
+    }
 
-    return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+    // FlutterAppDelegate creates/attaches the FlutterEngine and runs the Dart
+    // entrypoint (main). Dart-side [STARTUP] markers continue from there.
+    logPhase("3_calling super.application (FlutterEngine + entrypoint)")
+    let engineT0 = CFAbsoluteTimeGetCurrent()
+    let ok = super.application(application, didFinishLaunchingWithOptions: launchOptions)
+    logPhase("4_FlutterEngine+entrypoint returned", since: engineT0)
+    logPhase("5_didFinishLaunching complete")
+    return ok
+  }
+
+  override func applicationDidBecomeActive(_ application: UIApplication) {
+    super.applicationDidBecomeActive(application)
+    // Live Activity refresh can wait — do not block activation / first frames.
+    DispatchQueue.global(qos: .utility).async {
+      PrayerLiveActivityBridge.refreshFromStorage()
+    }
+  }
+
+  private func setNowPlayingArtwork(call: FlutterMethodCall, result: @escaping FlutterResult) {
+    guard let path = call.arguments as? String, !path.isEmpty else {
+      result(nil)
+      return
+    }
+    guard let image = UIImage(contentsOfFile: path) else {
+      result(nil)
+      return
+    }
+    let artwork = MPMediaItemArtwork(boundsSize: image.size) { _ in image }
+    var info = MPNowPlayingInfoCenter.default().nowPlayingInfo ?? [:]
+    info[MPMediaItemPropertyArtwork] = artwork
+    MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+    result(nil)
+  }
+
+  override func applicationDidEnterBackground(_ application: UIApplication) {
+    super.applicationDidEnterBackground(application)
+    PrayerLiveActivityBridge.scheduleBackgroundRefresh()
+  }
+
+  override func application(
+    _ app: UIApplication,
+    open url: URL,
+    options: [UIApplication.OpenURLOptionsKey: Any] = [:]
+  ) -> Bool {
+    let metaHandled = MetaAppEventsBridge.application(app, open: url, options: options)
+    let superHandled = super.application(app, open: url, options: options)
+    return metaHandled || superHandled
   }
 
   private func appendFocusDebugLog(call: FlutterMethodCall, result: @escaping FlutterResult) {
@@ -522,9 +647,23 @@ private enum ManagedSettingsStoreHolder {
     } else {
       sharedDefaults?.removeObject(forKey: FocusDeviceActivityScheduler.tempUnlockUntilMsKey)
     }
+    let cycleBypassUntilMs: Double = {
+      if let n = args["cycleAppLockBypassUntilEpochMillis"] as? NSNumber {
+        return n.doubleValue
+      }
+      if let i = args["cycleAppLockBypassUntilEpochMillis"] as? Int {
+        return Double(i)
+      }
+      if let i = args["cycleAppLockBypassUntilEpochMillis"] as? Int64 {
+        return Double(i)
+      }
+      return 0
+    }()
+    let cycleBypassActive =
+      cycleBypassUntilMs > Date().timeIntervalSince1970 * 1000
     FocusIOSDebugLogger.append(
       "ios.sync",
-      "isLocked=\(isLocked) activeMode=\(activeMode ?? "nil") nightEnabled=\(nightDisciplineEnabled) transitions=\(transitions.count) nextChange=\(args["nextChangeAt"] as? String ?? "nil")"
+      "isLocked=\(isLocked) activeMode=\(activeMode ?? "nil") nightEnabled=\(nightDisciplineEnabled) cycleBypass=\(cycleBypassActive) transitions=\(transitions.count) nextChange=\(args["nextChangeAt"] as? String ?? "nil")"
     )
 
     // Always apply Flutter sync: it runs only after a full focus recompute, so `isLocked`
@@ -540,17 +679,20 @@ private enum ManagedSettingsStoreHolder {
       nightStartHour: nightStartHour,
       nightStartMinute: nightStartMinute,
       nightEndHour: nightEndHour,
-      nightEndMinute: nightEndMinute
+      nightEndMinute: nightEndMinute,
+      cycleAppLockBypassUntilMs: cycleBypassUntilMs
     )
     let store = ManagedSettingsStoreHolder.shared
 
     if !isLocked {
       let latchMs = sharedDefaults?.double(forKey: FocusDeviceActivityScheduler.salahShieldLatchEpochMsKey) ?? 0
       let nativeStillLocked = sharedDefaults?.bool(forKey: FocusDeviceActivityScheduler.shieldNativeLockedKey) ?? false
-      if clearLatch {
+      if clearLatch || cycleBypassActive {
         sharedDefaults?.removeObject(forKey: FocusDeviceActivityScheduler.salahShieldLatchEpochMsKey)
       }
-      if salahModeEnabled && latchMs > 0 && nativeStillLocked && !isTemporarilyUnlocked && !clearLatch {
+      if !cycleBypassActive
+        && salahModeEnabled && latchMs > 0 && nativeStillLocked && !isTemporarilyUnlocked && !clearLatch
+      {
         FocusIOSDebugLogger.append(
           "ios.sync",
           "skipped clear because native salah latch is active latchMs=\(Int(latchMs)) activeMode=\(sharedDefaults?.string(forKey: FocusDeviceActivityScheduler.shieldActiveModeKey) ?? "nil")"
@@ -565,7 +707,9 @@ private enum ManagedSettingsStoreHolder {
       store.clearAllSettings()
       FocusIOSDebugLogger.append(
         "ios.sync",
-        "cleared managed settings because flutter state is unlocked"
+        cycleBypassActive
+          ? "cleared managed settings because Cycle Mode bypass is active"
+          : "cleared managed settings because flutter state is unlocked"
       )
       result(nil)
       return

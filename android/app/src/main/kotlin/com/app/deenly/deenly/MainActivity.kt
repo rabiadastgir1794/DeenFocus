@@ -1,5 +1,7 @@
 package com.rnr.deenfocus
 
+import android.content.Context
+import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.hardware.GeomagneticField
@@ -8,27 +10,80 @@ import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.os.Bundle
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import com.ryanheise.audioservice.AudioServiceActivity
+import com.ryanheise.audioservice.AudioServicePlugin
+import com.rnr.deenfocus.tajweed.TajweedChannelHandler
 import io.flutter.embedding.engine.FlutterEngine
-import io.flutter.embedding.android.FlutterActivity
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 
-class MainActivity : FlutterActivity() {
+class MainActivity : AudioServiceActivity() {
+
+    /**
+     * Same shared engine as [AudioServiceActivity]. Joins the background font
+     * scan first so `executeDartEntrypoint` does not enter
+     * `txt::GetDefaultFontManager` while that scan still holds the C++ static
+     * initializer.
+     */
+    override fun provideFlutterEngine(context: Context): FlutterEngine {
+        FlutterFontManagerWarmup.ensureReady(context)
+        return AudioServicePlugin.getFlutterEngine(context)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        FocusDebugLogger.append(
+            applicationContext,
+            "main.activity",
+            "onCreate savedInstance=${savedInstanceState != null}",
+        )
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        // Required so warm-start "I've Prayed" extras are visible to MethodChannel.
+        setIntent(intent)
+        FocusDebugLogger.append(applicationContext, "main.activity", "onNewIntent")
+    }
+
+    override fun onResume() {
+        super.onResume()
+        FocusDebugLogger.append(applicationContext, "main.activity", "onResume")
     }
     private val focusMethodChannelName = "com.app.deenly.deenly/focus"
+    private val prayerAlarmChannelName = "com.app.deenly.deenly/prayer_alarm"
     private val qiblaMethodChannelName = "com.app.deenly.deenly/qibla_compass_method"
     private val qiblaEventChannelName = "com.app.deenly.deenly/qibla_compass_events"
     private val widgetMethodChannelName = "com.app.deenly.deenly/widgets"
     private val locationSearchChannelName = "com.app.deenly.deenly/location_search"
+    private val prayerLiveActivityChannelName = "com.app.deenly.deenly/prayer_live_activity"
+    private val tajweedMethodChannelName = "com.app.deenly.deenly/tajweed"
+    private val tajweedEventChannelName = "com.app.deenly.deenly/tajweed_events"
+    private val quranTranslationMethodChannelName = "com.app.deenly.deenly/quran_translations"
+    private val quranTranslationEventChannelName = "com.app.deenly.deenly/quran_translation_events"
+    private val appUsageMethodChannelName = "com.app.deenly.deenly/app_usage"
+    private val donationsMethodChannelName = SuperwallDonationBridge.CHANNEL
+    private var tajweedChannelHandler: TajweedChannelHandler? = null
+    private var quranTranslationChannelHandler: com.rnr.deenfocus.qurantranslation.QuranTranslationChannelHandler? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+
+        TikTokAppEventsBridge.attach(applicationContext)
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            TikTokAppEventsBridge.CHANNEL,
+        ).setMethodCallHandler(TikTokAppEventsBridge)
+
+        MetaAppEventsBridge.attach(applicationContext)
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            MetaAppEventsBridge.CHANNEL,
+        ).setMethodCallHandler(MetaAppEventsBridge)
 
         val headingStreamHandler = QiblaHeadingStreamHandler(
             sensorManager = getSystemService(SENSOR_SERVICE) as SensorManager,
@@ -39,6 +94,13 @@ class MainActivity : FlutterActivity() {
             focusMethodChannelName,
         ).setMethodCallHandler { call, result ->
             handleFocusMethodCall(call, result)
+        }
+
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            prayerAlarmChannelName,
+        ).setMethodCallHandler { call, result ->
+            handlePrayerAlarmMethodCall(call, result)
         }
 
         MethodChannel(
@@ -62,16 +124,155 @@ class MainActivity : FlutterActivity() {
 
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
+            prayerLiveActivityChannelName,
+        ).setMethodCallHandler { call, result ->
+            handlePrayerLiveActivityMethodCall(call, result)
+        }
+
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
             locationSearchChannelName,
         ).setMethodCallHandler { call, result ->
             when (call.method) {
                 "search" -> {
                     val query = call.argument<String>("query").orEmpty()
-                    val outcome = LocationSearchHelper.search(applicationContext, query)
-                    result.success(outcome.results)
+                    // Reply from the helper callback. It runs on the main thread
+                    // exactly once, so this Result is never completed twice and
+                    // the platform thread is not blocked on Geocoder.
+                    LocationSearchHelper.search(applicationContext, query) { outcome ->
+                        result.success(outcome.results)
+                    }
                 }
                 else -> result.notImplemented()
             }
+        }
+
+        val tajweedHandler = tajweedChannelHandler ?: TajweedChannelHandler(applicationContext).also {
+            tajweedChannelHandler = it
+        }
+        tajweedHandler.attach(
+            MethodChannel(flutterEngine.dartExecutor.binaryMessenger, tajweedMethodChannelName),
+            EventChannel(flutterEngine.dartExecutor.binaryMessenger, tajweedEventChannelName),
+        )
+
+        val translationHandler = quranTranslationChannelHandler
+            ?: com.rnr.deenfocus.qurantranslation.QuranTranslationChannelHandler(applicationContext).also {
+                quranTranslationChannelHandler = it
+            }
+        translationHandler.attach(
+            MethodChannel(flutterEngine.dartExecutor.binaryMessenger, quranTranslationMethodChannelName),
+            EventChannel(flutterEngine.dartExecutor.binaryMessenger, quranTranslationEventChannelName),
+        )
+
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            appUsageMethodChannelName,
+        ).setMethodCallHandler(AppUsageChannelHandler(applicationContext))
+
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            donationsMethodChannelName,
+        ).setMethodCallHandler(SuperwallDonationBridge())
+    }
+
+    /** Mirrors iOS `didReceiveMemoryWarningNotification` -> unload native model sessions. */
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
+            tajweedChannelHandler?.onMemoryTrim()
+        }
+    }
+
+    /** Mirrors iOS `didEnterBackgroundNotification` -> cancel an in-flight recording. */
+    override fun onPause() {
+        super.onPause()
+        tajweedChannelHandler?.onAppBackground()
+    }
+
+    private fun handlePrayerAlarmMethodCall(
+        call: MethodCall,
+        result: MethodChannel.Result,
+    ) {
+        when (call.method) {
+            "getCapabilities" -> {
+                result.success(
+                    mapOf(
+                        "platform" to "android",
+                        "implementation" to "fullscreen_intent",
+                        "supportsNativeAlarm" to true,
+                        "supportsFullScreen" to true,
+                        "requiresAlarmKitEntitlement" to false,
+                        "androidSdk" to android.os.Build.VERSION.SDK_INT,
+                        "canUseFullScreenIntent" to
+                            PrayerAlarmScheduler.canUseFullScreenIntent(applicationContext),
+                    ),
+                )
+            }
+            "getAuthorizationStatus" -> {
+                // Exact alarm is required to schedule. Notifications are required to present.
+                // FSI remains a separate optional capability.
+                result.success(
+                    when {
+                        !canScheduleExactAlarms() -> "denied"
+                        !areNotificationsEnabled() -> "denied"
+                        else -> "authorized"
+                    },
+                )
+            }
+            "requestAuthorization" -> {
+                // Exact-alarm only. FSI is a separate capability surfaced in Flutter UI.
+                // Opening Settings is not a denial — Flutter waits for resume to re-check.
+                // Notification permission is requested from Flutter before this call.
+                when {
+                    !canScheduleExactAlarms() -> {
+                        val opened = openExactAlarmSettings()
+                        result.success(if (opened) "notDetermined" else "denied")
+                    }
+                    !areNotificationsEnabled() -> result.success("denied")
+                    else -> result.success("authorized")
+                }
+            }
+            "openExactAlarmSettings" -> {
+                result.success(openExactAlarmSettings())
+            }
+            "canUseFullScreenIntent" -> {
+                result.success(PrayerAlarmScheduler.canUseFullScreenIntent(applicationContext))
+            }
+            "openFullScreenIntentSettings" -> {
+                result.success(
+                    PrayerAlarmScheduler.openFullScreenIntentSettings(applicationContext),
+                )
+            }
+            "scheduleAlarms" -> {
+                val alarms = call.argument<List<Map<String, Any?>>>("alarms").orEmpty()
+                val replaceAll = call.argument<Boolean>("replaceAll") ?: true
+                PrayerAlarmScheduler.scheduleAll(applicationContext, alarms, replaceAll)
+                result.success(null)
+            }
+            "cancelAll" -> {
+                PrayerAlarmScheduler.cancelAll(applicationContext, clearStore = true)
+                result.success(null)
+            }
+            "cancelAlarm" -> {
+                val id = call.argument<String>("id")
+                if (id.isNullOrBlank()) {
+                    result.error("INVALID_ARGS", "id required", null)
+                } else {
+                    PrayerAlarmScheduler.cancelOne(applicationContext, id)
+                    result.success(null)
+                }
+            }
+            "consumePendingPrayedAction" -> {
+                val fromIntent = intent?.getStringExtra("prayer_alarm_prayed")
+                if (!fromIntent.isNullOrBlank()) {
+                    intent?.removeExtra("prayer_alarm_prayed")
+                    PrayerAlarmStore.setPendingPrayed(applicationContext, null)
+                    result.success(fromIntent)
+                } else {
+                    result.success(PrayerAlarmStore.consumePendingPrayed(applicationContext))
+                }
+            }
+            else -> result.notImplemented()
         }
     }
 
@@ -143,12 +344,14 @@ class MainActivity : FlutterActivity() {
                     call.argument<Number>("nightDisciplineLastEndedEpochMillis")?.toLong()
                 val salahPausedUntilMs =
                     call.argument<Number>("salahPausedUntilEpochMillis")?.toLong()
+                val cycleBypassUntilMs =
+                    call.argument<Number>("cycleAppLockBypassUntilEpochMillis")?.toLong() ?: 0L
                 val scheduledTransitions =
                     call.argument<List<Map<String, Any?>>>("scheduledTransitions").orEmpty()
                 FocusDebugLogger.append(
                     applicationContext,
                     "channel.syncFocusState",
-                    "selected=${selectedPackages.size} isLocked=$isLocked isTempUnlock=$isTemporarilyUnlocked activeMode=$activeMode nextChangeAt=$nextChangeAt transitions=${scheduledTransitions.size}",
+                    "selected=${selectedPackages.size} isLocked=$isLocked isTempUnlock=$isTemporarilyUnlocked activeMode=$activeMode nextChangeAt=$nextChangeAt transitions=${scheduledTransitions.size} cycleBypassUntilMs=$cycleBypassUntilMs",
                 )
                 FocusBlockerStore.save(
                     context = applicationContext,
@@ -168,6 +371,7 @@ class MainActivity : FlutterActivity() {
                     nightDisciplineLastEndedEpochMillis = nightLastEndedMs,
                     salahPausedUntilEpochMillis = salahPausedUntilMs,
                     tempUnlockUntilEpochMillis = tempUnlockUntilEpochMillis,
+                    cycleAppLockBypassUntilEpochMillis = cycleBypassUntilMs,
                 )
                 FocusScheduleManager.sync(
                     context = applicationContext,
@@ -253,6 +457,34 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    private fun handlePrayerLiveActivityMethodCall(
+        call: MethodCall,
+        result: MethodChannel.Result,
+    ) {
+        when (call.method) {
+            "getCapabilities" -> {
+                result.success(PrayerLiveActivityBridge.getCapabilities(applicationContext))
+            }
+            "areActivitiesEnabled" -> {
+                result.success(PrayerLiveActivityBridge.areActivitiesEnabled(applicationContext))
+            }
+            "startOrUpdate" -> {
+                val args = call.arguments as? Map<*, *>
+                if (args == null) {
+                    result.error("INVALID_ARGS", "Expected map payload.", null)
+                    return
+                }
+                PrayerLiveActivityBridge.startOrUpdate(applicationContext, args)
+                result.success(null)
+            }
+            "stop" -> {
+                PrayerLiveActivityBridge.stop(applicationContext)
+                result.success(null)
+            }
+            else -> result.notImplemented()
+        }
+    }
+
     private fun getInstalledApps(includeIcons: Boolean): List<Map<String, Any?>> {
         val packageManager = applicationContext.packageManager
         val packages = packageManager.getInstalledApplications(PackageManager.GET_META_DATA)
@@ -278,6 +510,40 @@ class MainActivity : FlutterActivity() {
             }
             .sortedBy { (it["appName"] as String).lowercase() }
             .toList()
+    }
+
+    private fun canScheduleExactAlarms(): Boolean {
+        return runCatching {
+            val am = getSystemService(ALARM_SERVICE) as android.app.AlarmManager
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+                am.canScheduleExactAlarms()
+            } else {
+                true
+            }
+        }.getOrDefault(true)
+    }
+
+    private fun areNotificationsEnabled(): Boolean {
+        return runCatching {
+            NotificationManagerCompat.from(this).areNotificationsEnabled()
+        }.getOrDefault(true)
+    }
+
+    private fun openExactAlarmSettings(): Boolean {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S) {
+            return false
+        }
+        return runCatching {
+            startActivity(
+                Intent(
+                    android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                ).apply {
+                    data = android.net.Uri.parse("package:$packageName")
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                },
+            )
+            true
+        }.getOrDefault(false)
     }
 }
 

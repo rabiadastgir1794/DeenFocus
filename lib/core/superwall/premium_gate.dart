@@ -5,29 +5,51 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:superwallkit_flutter/superwallkit_flutter.dart';
 
+import '../logger/startup_probe.dart';
 import '../logger/trace_helpers.dart';
 import 'app_superwall.dart';
+import 'premium_access_policy.dart';
 
 /// Centralised entry point for premium-gated features.
 ///
-/// Shows a fullscreen "Verifying subscription" loader for at least 1 second
-/// while [AppSuperwall.configure] resolves and the subscription status is
-/// fetched. If a paywall must be shown the loader is dismissed once Superwall
-/// reports the paywall as presented. If the entire flow takes longer than
-/// 30 seconds the loader is dismissed and a friendly error is surfaced.
+/// Already-subscribed users skip the loader and unlock immediately when
+/// entitlement is cached or confirmed. Non-subscribers get the paywall as
+/// soon as Superwall is ready — the verifying overlay is only shown briefly
+/// while configure / status resolve, never held until the paywall appears.
+///
+/// Access is granted only when Superwall reports an active subscription, or
+/// after a confirmed purchase/restore. Presenting or dismissing the paywall
+/// without a purchase never unlocks a feature.
 class PremiumGate {
   PremiumGate._();
 
-  static const Duration _minLoaderDuration = Duration(seconds: 1);
   static const Duration _verificationTimeout = Duration(seconds: 30);
-
-  // Set to true after a purchase/restore completes so subsequent gated-feature
-  // taps don't re-verify against a lagging Superwall/StoreKit status.
-  // Reset to false if Superwall later confirms the subscription is not active.
-  static bool _accessGrantedThisSession = false;
+  static const Duration _statusCheckTimeout = Duration(seconds: 2);
 
   static void _log(String message) {
     debugPrint('[PremiumGate] $message');
+  }
+
+  /// Returns true only when Superwall currently reports an active entitlement.
+  static Future<bool> _confirmActiveEntitlement({
+    required String debugContext,
+  }) async {
+    await AppSuperwall.syncSubscriptionState();
+    if (AppSuperwall.subscriptionActiveNotifier.value) {
+      return true;
+    }
+    try {
+      final status = await Superwall.shared.getSubscriptionStatus().timeout(
+        const Duration(seconds: 5),
+      );
+      if (status.isActive) {
+        await AppSuperwall.syncSubscriptionState();
+        return AppSuperwall.subscriptionActiveNotifier.value || status.isActive;
+      }
+    } catch (e) {
+      _log('entitlement re-check failed context=$debugContext error=$e');
+    }
+    return false;
   }
 
   /// Verifies the user's subscription, then either invokes [onAccess]
@@ -35,12 +57,43 @@ class PremiumGate {
   ///
   /// Pass [placementOverride] for entry points that should always request a
   /// specific Superwall placement instead of the intro/premium decision.
+  ///
+  /// Already-subscribed users (cached Superwall entitlement) call [onAccess]
+  /// immediately with **no** verifying loader.
   static Future<void> presentIfNeeded({
     required BuildContext context,
     required VoidCallback onAccess,
     required String debugContext,
     String? placementOverride,
   }) async {
+    // Fast path: never flash the loader when entitlement is already known.
+    if (AppSuperwall.subscriptionActiveNotifier.value) {
+      _log(
+        'cached subscription active, opening immediately context=$debugContext',
+      );
+      onAccess();
+      unawaited(
+        Future<void>.delayed(const Duration(seconds: 5)).then(
+          (_) => AppSuperwall.syncSubscriptionState(),
+        ),
+      );
+      return;
+    }
+
+    // Hydrate disk cache in case cold-start loadCachedState() has not finished.
+    await AppSuperwall.loadCachedState();
+    if (AppSuperwall.subscriptionActiveNotifier.value) {
+      _log(
+        'disk-cached subscription active, opening immediately '
+        'context=$debugContext',
+      );
+      onAccess();
+      unawaited(AppSuperwall.syncSubscriptionState());
+      return;
+    }
+
+    if (!context.mounted) return;
+
     final overlayState = Overlay.maybeOf(context, rootOverlay: true);
     if (overlayState == null) {
       // No overlay available — fall back to the direct flow so the user is
@@ -53,29 +106,30 @@ class PremiumGate {
       return;
     }
 
-    final entry = OverlayEntry(
-      builder: (_) => const _VerifyingSubscriptionOverlay(),
-    );
-    overlayState.insert(entry);
-
-    final start = DateTime.now();
-    var overlayRemoved = false;
+    // Only show the verifying UI while Superwall still needs to configure.
+    // On warm taps the SDK is ready — go straight to status / paywall.
+    final needsConfigureLoader = !AppSuperwall.isEnabled;
+    OverlayEntry? entry;
+    var overlayRemoved = true;
     void removeOverlay() {
       if (overlayRemoved) return;
       overlayRemoved = true;
       try {
-        entry.remove();
+        entry?.remove();
       } catch (_) {
         // Overlay may already be torn down (route popped, etc.) — ignore.
       }
     }
 
-    Future<void> waitForMinimum() async {
-      final elapsed = DateTime.now().difference(start);
-      if (elapsed < _minLoaderDuration) {
-        await Future<void>.delayed(_minLoaderDuration - elapsed);
-      }
+    if (needsConfigureLoader) {
+      entry = OverlayEntry(
+        builder: (_) => const _VerifyingSubscriptionOverlay(),
+      );
+      overlayState.insert(entry);
+      overlayRemoved = false;
     }
+
+    final start = DateTime.now();
 
     Duration remainingBudget() {
       final elapsed = DateTime.now().difference(start);
@@ -84,54 +138,25 @@ class PremiumGate {
     }
 
     try {
-      // Fast path 1: cached subscription active (in-memory, set from local
-      // storage on cold start or from a previous gate this session).
-      // Open immediately — no loader — and sync in the background after a
-      // short delay so the feature's own platform-channel work (e.g. focus
-      // enforcement sync on Android) completes before Google Play Billing
-      // competes for the same binder thread.
-      if (AppSuperwall.subscriptionActiveNotifier.value) {
-        _log('cached subscription active, opening immediately context=$debugContext');
-        removeOverlay();
-        onAccess();
-        unawaited(
-          Future<void>.delayed(const Duration(seconds: 5))
-              .then((_) => AppSuperwall.syncSubscriptionState()),
-        );
-        return;
-      }
-
-      // Fast path 2: a purchase/restore completed earlier this session.
-      if (_accessGrantedThisSession) {
-        _log('access already granted this session, skipping gate context=$debugContext');
-        await waitForMinimum();
-        removeOverlay();
-        onAccess();
-        return;
-      }
-
       await AppSuperwall.configure().timeout(_verificationTimeout);
 
       if (!AppSuperwall.isEnabled) {
         // Superwall is not configured (missing key etc.) — let the caller
         // proceed so the feature is not permanently bricked.
-        await waitForMinimum();
         removeOverlay();
         onAccess();
         return;
       }
 
-      // On Play Store, Superwall.getSubscriptionStatus() can take 1-2 minutes
-      // while Google Play Billing initialises. Use a short timeout and fall
-      // through to registerPlacement on timeout — Superwall rechecks internally,
-      // and the feature: / onPresent handlers below handle both outcomes.
+      // Quick status check. Prefer unlocking subscribers without a long wait;
+      // on timeout fall through to registerPlacement (Superwall rechecks).
       SubscriptionStatus? status;
       try {
         status = await TraceHelpers.traceAsync(
           'PAYWALL',
           'Superwall.getSubscriptionStatus context=$debugContext',
           () => Superwall.shared.getSubscriptionStatus().timeout(
-            const Duration(seconds: 5),
+            _statusCheckTimeout,
           ),
         );
       } on TimeoutException {
@@ -142,10 +167,9 @@ class PremiumGate {
       }
 
       if (status != null && status.isActive) {
-        _accessGrantedThisSession = true;
-        await waitForMinimum();
         removeOverlay();
         onAccess();
+        unawaited(AppSuperwall.syncSubscriptionState());
         return;
       }
 
@@ -157,39 +181,69 @@ class PremiumGate {
 
       _log('registering paywall placement=$placement context=$debugContext');
 
-      // Hold the loader until Superwall reports the paywall as presented so
-      // the transition feels uninterrupted.
+      // Drop the verifying loader before asking Superwall to present so the
+      // paywall appears as soon as the SDK is ready (no forced hold).
+      removeOverlay();
+
       final presented = Completer<void>();
 
       // One-shot guard: Superwall fires both onDismiss(PurchasedPaywallResult)
       // AND feature() after a purchase, which would call onAccess twice and
       // open the downstream screen (e.g. iOS FamilyActivityPicker) twice.
       var accessGranted = false;
-      void grantAccess() {
+      void grantAccess(String source) {
         if (accessGranted) return;
         accessGranted = true;
-        _accessGrantedThisSession = true;
+        _log(
+          'GRANT_ACCESS source=$source context=$debugContext '
+          'subscriptionActive=${AppSuperwall.subscriptionActiveNotifier.value}',
+        );
         onAccess();
       }
 
-      await waitForMinimum();
+      void applyDecision(
+        PremiumAccessDecision decision, {
+        required PremiumGateEvent event,
+        PaywallDismissKind? dismissKind,
+        required String source,
+      }) {
+        _log(
+          PremiumAccessPolicy.decisionLogLine(
+            decision: decision,
+            event: event,
+            subscriptionActive:
+                AppSuperwall.subscriptionActiveNotifier.value,
+            dismissKind: dismissKind,
+            debugContext: debugContext,
+          ),
+        );
+        if (decision.grantAccess) {
+          grantAccess(source);
+        }
+      }
 
       unawaited(
         Superwall.shared.registerPlacement(
           placement,
           handler: PaywallPresentationHandler()
             ..onPresent((info) {
+              StartupProbe.mark(
+                'PremiumGate paywall presented $debugContext',
+              );
               _log('paywall presented context=$debugContext');
               if (!presented.isCompleted) presented.complete();
-              removeOverlay();
             })
             ..onDismiss((info, result) async {
-              _log('paywall dismissed context=$debugContext result=$result');
-              if (result is PurchasedPaywallResult ||
-                  result is RestoredPaywallResult) {
-                // Re-show the verifying overlay while we confirm the status —
-                // the paywall is gone so the user would otherwise see a blank
-                // screen during the sync retries.
+              final dismissKind =
+                  PremiumAccessPolicy.dismissKindFromResultType(result.runtimeType);
+              _log(
+                'paywall dismissed context=$debugContext '
+                'result=$result dismissKind=${dismissKind.name} '
+                'subscriptionActive=${AppSuperwall.subscriptionActiveNotifier.value}',
+              );
+              if (dismissKind == PaywallDismissKind.purchased ||
+                  dismissKind == PaywallDismissKind.restored) {
+                // Brief verifying overlay while StoreKit / Play Billing catch up.
                 OverlayEntry? syncEntry;
                 var syncEntryRemoved = false;
                 void removeSyncEntry() {
@@ -207,18 +261,29 @@ class PremiumGate {
                   overlayState.insert(syncEntry);
                 } catch (_) {}
 
-                // Retry up to 5 times (2 s apart) to handle iOS Sandbox /
-                // Play Billing propagation lag.
                 const maxAttempts = 5;
                 for (var attempt = 1; attempt <= maxAttempts; attempt++) {
                   await AppSuperwall.syncSubscriptionState();
-                  if (AppSuperwall.subscriptionActiveNotifier.value) {
+                  final mid = PremiumAccessPolicy.decide(
+                    event: PremiumGateEvent.paywallDismissed,
+                    subscriptionActive:
+                        AppSuperwall.subscriptionActiveNotifier.value,
+                    dismissKind: dismissKind,
+                    trustConfirmedPurchaseAfterSyncLag: false,
+                    debugContext: debugContext,
+                  );
+                  if (mid.grantAccess) {
                     _log(
                       'subscription confirmed active (attempt $attempt) '
                       'context=$debugContext',
                     );
                     removeSyncEntry();
-                    grantAccess();
+                    applyDecision(
+                      mid,
+                      event: PremiumGateEvent.paywallDismissed,
+                      dismissKind: dismissKind,
+                      source: 'dismiss_purchase_sync_$attempt',
+                    );
                     return;
                   }
                   _log(
@@ -229,33 +294,54 @@ class PremiumGate {
                     await Future<void>.delayed(const Duration(seconds: 2));
                   }
                 }
-                // Status still lagging after all retries — trust the
-                // PurchasedPaywallResult since Superwall confirmed the payment.
+                // Confirmed purchase/restore from Superwall, but StoreKit /
+                // Play Billing status is still lagging — unlock from the
+                // purchase event itself, not from paywall dismiss alone.
+                final trusted = PremiumAccessPolicy.decide(
+                  event: PremiumGateEvent.paywallDismissed,
+                  subscriptionActive:
+                      AppSuperwall.subscriptionActiveNotifier.value,
+                  dismissKind: dismissKind,
+                  trustConfirmedPurchaseAfterSyncLag: true,
+                  debugContext: debugContext,
+                );
                 _log(
                   'status still lagging after $maxAttempts attempts — '
-                  'trusting PurchasedPaywallResult context=$debugContext',
+                  'evaluating trusted purchase context=$debugContext',
                 );
+                if (trusted.grantAccess) {
+                  await AppSuperwall.markActiveFromConfirmedPurchase();
+                }
                 removeSyncEntry();
-                grantAccess();
+                applyDecision(
+                  trusted,
+                  event: PremiumGateEvent.paywallDismissed,
+                  dismissKind: dismissKind,
+                  source: 'dismiss_purchase_trusted',
+                );
                 return;
               }
-              try {
-                final updated = await Superwall.shared
-                    .getSubscriptionStatus()
-                    .timeout(const Duration(seconds: 10));
-                if (updated.isActive) {
-                  grantAccess();
-                }
-              } catch (e) {
-                _log('post-dismiss status check failed: $e');
-              }
+              // Close / cancel / failed payment: unlock only if entitlement
+              // is actually active (e.g. purchased in another session).
+              final active =
+                  await _confirmActiveEntitlement(debugContext: debugContext);
+              applyDecision(
+                PremiumAccessPolicy.decide(
+                  event: PremiumGateEvent.paywallDismissed,
+                  subscriptionActive: active,
+                  dismissKind: dismissKind,
+                  debugContext: debugContext,
+                ),
+                event: PremiumGateEvent.paywallDismissed,
+                dismissKind: dismissKind,
+                source: 'dismiss_non_purchase',
+              );
             })
             ..onError((error) {
               _log('paywall error context=$debugContext error=$error');
               if (!presented.isCompleted) {
                 presented.completeError(StateError('paywall error: $error'));
               }
-              removeOverlay();
             })
             ..onCustomCallback((callback) {
               return AppSuperwall.handleCustomPaywallCallback(
@@ -264,22 +350,25 @@ class PremiumGate {
               );
             }),
           feature: () async {
-            // Superwall calls feature() when it decides not to show a paywall
-            // (subscription_status_timeout, no matching campaign, etc.).
-            // Always complete `presented` here — otherwise the overlay hangs
-            // for the full ~30 s timeout before surfacing an error.
-            try {
-              final latest = await Superwall.shared.getSubscriptionStatus();
-              if (!presented.isCompleted) presented.complete();
-              removeOverlay();
-              if (latest.isActive) {
-                grantAccess();
-              }
-            } catch (e) {
-              _log('feature status check failed: $e');
-              if (!presented.isCompleted) presented.complete();
-              removeOverlay();
-            }
+            // Superwall may invoke feature() for subscribed users, purchases,
+            // holdouts, or paywall-skipped campaigns. Never treat the callback
+            // itself as entitlement — verify an active subscription first.
+            _log(
+              'feature() invoked — verifying entitlement context=$debugContext '
+              'subscriptionActive=${AppSuperwall.subscriptionActiveNotifier.value}',
+            );
+            if (!presented.isCompleted) presented.complete();
+            final active =
+                await _confirmActiveEntitlement(debugContext: debugContext);
+            applyDecision(
+              PremiumAccessPolicy.decide(
+                event: PremiumGateEvent.featureCallback,
+                subscriptionActive: active,
+                debugContext: debugContext,
+              ),
+              event: PremiumGateEvent.featureCallback,
+              source: 'feature_callback',
+            );
           },
         ),
       );
@@ -291,14 +380,12 @@ class PremiumGate {
       await presented.future.timeout(budgetForPresent);
     } on TimeoutException catch (e) {
       _log('verification timed out context=$debugContext error=$e');
-      await waitForMinimum();
       removeOverlay();
       if (!context.mounted) return;
       await _showVerifyError(context);
     } catch (e, st) {
       _log('verification failed context=$debugContext error=$e');
       debugPrintStack(stackTrace: st);
-      await waitForMinimum();
       removeOverlay();
     } finally {
       removeOverlay();

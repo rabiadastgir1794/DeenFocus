@@ -1,24 +1,33 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 import '../../../core/services/app_notification_service.dart';
+import '../../../core/services/daily_refresh_service.dart';
+import '../../../core/services/firebase_push_service.dart';
 import '../../../core/services/permission_service.dart';
 import '../../../core/services/storage_service.dart';
-import '../../../core/services/daily_refresh_service.dart';
 import '../model/location_suggestion.dart';
 import '../model/sect_option.dart';
 import '../model/subscription_plan.dart';
 
 class OnboardingViewModel extends ChangeNotifier {
   OnboardingViewModel() {
-    _totalSteps = 10;
+    _totalSteps = 11;
     _selectedPlan = SubscriptionPlan.yearly;
   }
 
   /// PageView index for [OnboardingLocationPage] (compulsory).
-  static const int locationStepIndex = 6;
-  static const int screenTimeStepIndex = 8;
+  static const int widgetsLiveStepIndex = 2;
+  static const int locationStepIndex = 5;
+  static const int notificationStepIndex = 6;
+  static const int screenTimeStepIndex = 7;
+  static const int selectAppsStepIndex = 8;
+  static const int appLockDemoStepIndex = 9;
+  static const int subscriptionStepIndex = 10;
+  static const int sectStepIndex = 3;
+  static const int nameStepIndex = 4;
 
   late int _totalSteps;
 
@@ -49,14 +58,40 @@ class OnboardingViewModel extends ChangeNotifier {
   String _selectedLanguageCode = 'en';
 
   /// Screens that show Skip on top right.
+  /// Location step omits Skip (App Store 5.1.1(iv) — no dismiss of permission purpose).
   bool get showLanguageChangeOption => _currentIndex == 0;
-  bool get showSkip => _currentIndex < 4;
+  bool get showSkip =>
+      _currentIndex < 3 ||
+      _currentIndex == notificationStepIndex ||
+      _currentIndex == screenTimeStepIndex ||
+      _currentIndex == selectAppsStepIndex ||
+      _currentIndex == appLockDemoStepIndex;
+  bool get isLocationStep => _currentIndex == locationStepIndex;
+  bool get isNotificationStep => _currentIndex == notificationStepIndex;
+  bool get isScreenTimeStep => _currentIndex == screenTimeStepIndex;
+  bool get isSelectAppsStep => _currentIndex == selectAppsStepIndex;
+  bool get isAppLockDemoStep => _currentIndex == appLockDemoStepIndex;
 
-  /// Continue disabled: sect (4), name (5), location (6). Notifications (7), screen time (8), and subscription (9) are optional.
+  bool _selectAppsLoading = false;
+  bool get selectAppsLoading => _selectAppsLoading;
+
+  void setSelectAppsLoading(bool value) {
+    if (_selectAppsLoading == value) return;
+    _selectAppsLoading = value;
+    notifyListeners();
+  }
+
+  /// Location was resolved via permission and the flow should auto-advance.
+  bool _pendingLocationAutoAdvance = false;
+  bool get shouldAutoAdvanceFromLocation => _pendingLocationAutoAdvance;
+
+  /// Continue disabled: sect, name, location. Later steps are optional.
   bool get isContinueDisabled {
-    if (_currentIndex == 4) return _selectedSect == null;
-    if (_currentIndex == 5) return _userName.trim().isEmpty;
-    if (_currentIndex == 6) return _selectedLocation == null;
+    if (_currentIndex == sectStepIndex) return _selectedSect == null;
+    if (_currentIndex == nameStepIndex) return _userName.trim().isEmpty;
+    if (_currentIndex == locationStepIndex) {
+      return _selectedLocation == null && !_locationGranted;
+    }
     return false;
   }
 
@@ -73,12 +108,21 @@ class OnboardingViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> requestNotification() async {
+  Future<PermissionStatus> requestNotification() async {
     _notificationRequesting = true;
     notifyListeners();
     try {
+      final current = await PermissionService.notificationStatus();
+      if (current.isGranted || current.isLimited) {
+        _notificationGranted = true;
+        await FirebasePushService.instance.onNotificationPermissionGranted();
+        return current;
+      }
+
       await AppNotificationService.instance.initialize();
-      _notificationGranted = await PermissionService.requestNotification();
+      final status = await PermissionService.requestNotificationStatus();
+      _notificationGranted = status.isGranted || status.isLimited;
+      return status;
     } finally {
       _notificationRequesting = false;
       notifyListeners();
@@ -114,29 +158,28 @@ class OnboardingViewModel extends ChangeNotifier {
     if (_selectedSect != null) {
       await StorageService.setSect(_selectedSect!.name);
     }
-    if (_selectedLocation != null) {
+    if (_selectedLocation != null &&
+        _selectedLocation!.latitude != null &&
+        _selectedLocation!.longitude != null) {
       await StorageService.setUserLocation(
         name: _selectedLocation!.title,
         subtitle: _selectedLocation!.subtitle,
         latitude: _selectedLocation!.latitude,
         longitude: _selectedLocation!.longitude,
       );
-      if (_selectedLocation!.latitude != null &&
-          _selectedLocation!.longitude != null) {
-        // Do not await: refresh loads prayer data, notifications, widgets and can
-        // take multiple seconds. Home tab loads the same data on open anyway.
-        unawaited(
-          DailyRefreshService.instance.refreshNow().catchError((
-            Object e,
-            StackTrace st,
-          ) {
-            assert(() {
-              debugPrint('Onboarding: refresh after location failed: $e\n$st');
-              return true;
-            }());
-          }),
-        );
-      }
+      // Do not await: refresh loads prayer data, notifications, widgets and can
+      // take multiple seconds. Home tab loads the same data on open anyway.
+      unawaited(
+        DailyRefreshService.instance.refreshNow().catchError((
+          Object e,
+          StackTrace st,
+        ) {
+          assert(() {
+            debugPrint('Onboarding: refresh after location failed: $e\n$st');
+            return true;
+          }());
+        }),
+      );
     }
     _didComplete = true;
     notifyListeners();
@@ -162,6 +205,32 @@ class OnboardingViewModel extends ChangeNotifier {
   void setSelectedLocation(LocationSuggestion? value) {
     _selectedLocation = value;
     notifyListeners();
+  }
+
+  void setLocationGranted(bool value) {
+    if (_locationGranted == value) return;
+    _locationGranted = value;
+    notifyListeners();
+  }
+
+  /// Saves a GPS-resolved location after permission grant and requests auto-advance.
+  void applyPermissionLocation(LocationSuggestion location) {
+    _locationGranted = true;
+    _selectedLocation = location;
+    _pendingLocationAutoAdvance = true;
+    notifyListeners();
+  }
+
+  /// Saves a manually chosen city and requests auto-advance (no GPS permission).
+  void applyManualLocation(LocationSuggestion location) {
+    _selectedLocation = location;
+    _pendingLocationAutoAdvance = true;
+    notifyListeners();
+  }
+
+  void acknowledgeLocationAutoAdvance() {
+    if (!_pendingLocationAutoAdvance) return;
+    _pendingLocationAutoAdvance = false;
   }
 
   void setSelectedLanguageCode(String code) {

@@ -1,222 +1,197 @@
-import 'dart:ui';
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import '../../../core/constants/spacing.dart';
 import '../../../l10n/app_localizations.dart';
 import '../model/subscription_plan.dart';
+import 'widgets/onboarding_subscription_features.dart';
 
-class OnboardingSubscriptionPage extends StatelessWidget {
+class OnboardingSubscriptionPage extends StatefulWidget {
   const OnboardingSubscriptionPage({
     super.key,
-    required this.selectedPlan,
-    required this.onPlanSelected,
+    this.selectedPlan,
+    this.onPlanSelected,
+    this.onStartTrial,
+    this.onMaybeLater,
   });
 
+  /// Kept for flow/VM compatibility; plan UI is handled by Superwall.
   final SubscriptionPlan? selectedPlan;
-  final ValueChanged<SubscriptionPlan?> onPlanSelected;
+  final ValueChanged<SubscriptionPlan?>? onPlanSelected;
+  final VoidCallback? onStartTrial;
+  final VoidCallback? onMaybeLater;
 
   @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final colorScheme = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final lockedPlan = SubscriptionPlan.yearly;
-    final glassBackground = Colors.white.withValues(
-      alpha: isDark ? 0.06 : 0.72,
-    );
-
-    return Stack(
-      children: [
-        Positioned.fill(
-          child: IgnorePointer(
-            child: CustomPaint(
-              painter: _GeometricPatternPainter(
-                color: colorScheme.outlineVariant.withValues(
-                  alpha: isDark ? 0.16 : 0.22,
-                ),
-              ),
-            ),
-          ),
-        ),
-        SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(24.w, 4.h, 24.w, 20.h),
-          child: Align(
-            alignment: Alignment.topCenter,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: 380.w),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Container(
-                    width: 64.w,
-                    height: 64.w,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          colorScheme.primary.withValues(alpha: 0.2),
-                          colorScheme.tertiary.withValues(alpha: 0.2),
-                        ],
-                      ),
-                    ),
-                    child: Icon(
-                      Icons.workspace_premium_rounded,
-                      size: 32.sp,
-                      color: colorScheme.primary,
-                    ),
-                  ),
-                  SizedBox(height: 8.h),
-                  Text(
-                    l10n.investTitle,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                      fontSize: 24.sp,
-                      fontWeight: FontWeight.w700,
-                      color: colorScheme.onSurface,
-                    ),
-                  ),
-                  SizedBox(height: 8.h),
-                  ConstrainedBox(
-                    constraints: BoxConstraints(maxWidth: 320.w),
-                    child: Text(
-                      l10n.investSubtitle,
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        fontSize: 14.sp,
-                        color: colorScheme.onSurfaceVariant,
-                        height: 1.35,
-                      ),
-                    ),
-                  ),
-                  SizedBox(height: 12.h),
-                  ConstrainedBox(
-                    constraints: BoxConstraints(maxWidth: 320.w),
-                    child: _ComparisonCard(
-                      colorScheme: colorScheme,
-                      l10n: l10n,
-                    ),
-                  ),
-                  SizedBox(height: 20.h),
-                  ConstrainedBox(
-                    constraints: BoxConstraints(maxWidth: 320.w),
-                    child: Column(
-                      children: [
-                        _PricingCard(
-                          glassBackground: glassBackground,
-                          colorScheme: colorScheme,
-                          selected: lockedPlan == SubscriptionPlan.monthly,
-                          enabled: false,
-                          onTap: null,
-                          primaryPrice: l10n.monthlyPriceValue,
-                          suffix: l10n.monthlyPriceSuffix,
-                          subtitle: l10n.monthlyPlanSubtitle,
-                        ),
-                        SizedBox(height: 12.h),
-                        _PricingCard(
-                          glassBackground: glassBackground,
-                          colorScheme: colorScheme,
-                          selected: true,
-                          featured: true,
-                          onTap: () => onPlanSelected(SubscriptionPlan.yearly),
-                          primaryPrice: l10n.yearlyPriceValue,
-                          suffix: l10n.yearlyPriceSuffix,
-                          subtitle: l10n.yearlyPlanSubtitle,
-                          badgeText: l10n.bestValueTag,
-                          popularityText: l10n.mostPopularChoice,
-                        ),
-                      ],
-                    ),
-                  ),
-                  SizedBox(height: 16.h),
-                  ConstrainedBox(
-                    constraints: BoxConstraints(maxWidth: 320.w),
-                    child: _BenefitsCard(
-                      colorScheme: colorScheme,
-                      glassBackground: glassBackground,
-                      l10n: l10n,
-                    ),
-                  ),
-                  SizedBox(height: 16.h),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
+  State<OnboardingSubscriptionPage> createState() =>
+      _OnboardingSubscriptionPageState();
 }
 
-class _ComparisonCard extends StatelessWidget {
-  const _ComparisonCard({required this.colorScheme, required this.l10n});
+class _OnboardingSubscriptionPageState
+    extends State<OnboardingSubscriptionPage> {
+  static const Duration _autoAdvanceInterval = Duration(seconds: 2);
+  static const Duration _pageAnimDuration = Duration(milliseconds: 320);
 
-  final ColorScheme colorScheme;
-  final AppLocalizations l10n;
+  late final PageController _pageController;
+  Timer? _autoTimer;
+  int _index = 0;
+  bool _isProgrammaticPageChange = false;
+  bool _isAnimating = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _pageController = PageController();
+    _startAutoAdvance();
+  }
+
+  @override
+  void dispose() {
+    _autoTimer?.cancel();
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  void _startAutoAdvance() {
+    _autoTimer?.cancel();
+    _autoTimer = Timer.periodic(_autoAdvanceInterval, (_) {
+      if (!mounted) return;
+      _goToPage(_index + 1, programmatic: true);
+    });
+  }
+
+  Future<void> _goToPage(int index, {required bool programmatic}) async {
+    if (!_pageController.hasClients || _isAnimating) return;
+
+    final features = onboardingSubscriptionFeatures(
+      AppLocalizations.of(context)!,
+    );
+    final count = features.length;
+    final target = ((index % count) + count) % count;
+    if (target == _index) return;
+
+    final wrappingForward = _index == count - 1 && target == 0;
+    final wrappingBackward = _index == 0 && target == count - 1;
+
+    _isAnimating = true;
+    _isProgrammaticPageChange = true;
+    try {
+      if (wrappingForward || wrappingBackward) {
+        _pageController.jumpToPage(target);
+        if (mounted) setState(() => _index = target);
+      } else {
+        await _pageController.animateToPage(
+          target,
+          duration: _pageAnimDuration,
+          curve: Curves.easeOutCubic,
+        );
+      }
+    } finally {
+      _isProgrammaticPageChange = false;
+      _isAnimating = false;
+    }
+
+    if (!programmatic && mounted) {
+      _startAutoAdvance();
+    }
+  }
+
+  void _onPageChanged(int index) {
+    if (_index == index) return;
+    setState(() => _index = index);
+    if (!_isProgrammaticPageChange) {
+      _startAutoAdvance();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.all(16.r),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16.r),
-        color: colorScheme.primary.withValues(alpha: 0.05),
-        border: Border.all(color: colorScheme.primary.withValues(alpha: 0.15)),
+    final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
+    final primary = theme.colorScheme.primary;
+    final onSurface = theme.colorScheme.onSurface;
+    final features = onboardingSubscriptionFeatures(l10n);
+    final compact = MediaQuery.sizeOf(context).height < 740;
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        Spacing.lg.w,
+        compact ? 6.h : 12.h,
+        Spacing.lg.w,
+        4.h,
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Align(
-            alignment: Alignment.center,
-            child: Text(
-              l10n.investComparisonTitle,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                fontSize: 12.sp,
-                fontWeight: FontWeight.w600,
-                color: colorScheme.onSurface,
-              ),
-            ),
-          ),
-          SizedBox(height: 8.h),
-          _ComparisonRow(
-            emoji: "☕",
-            label: l10n.investDailyCoffee,
-            amount: l10n.investDailyCoffeePrice,
-            muted: true,
-            colorScheme: colorScheme,
-          ),
-          SizedBox(height: 8.h),
-          _ComparisonRow(
-            emoji: "🍕",
-            label: l10n.investFastFood,
-            amount: l10n.investFastFoodPrice,
-            muted: true,
-            colorScheme: colorScheme,
-          ),
           Container(
-            margin: EdgeInsets.symmetric(vertical: 12.h),
-            height: 1.h,
-            color: colorScheme.outlineVariant,
-          ),
-          _ComparisonRow(
-            emoji: "🕌",
-            label: l10n.investYourDeen,
-            amount: l10n.investYourDeenPrice,
-            muted: false,
-            colorScheme: colorScheme,
-          ),
-          SizedBox(height: 8.h),
-          Text(
-            l10n.investComparisonQuote,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              fontSize: 10.sp,
-              color: colorScheme.primary.withValues(alpha: 0.7),
-              height: 1.35,
+            width: compact ? 48.w : 58.w,
+            height: compact ? 48.w : 58.w,
+            decoration: BoxDecoration(
+              color: primary,
+              borderRadius: BorderRadius.circular(16.r),
+              boxShadow: [
+                BoxShadow(
+                  color: primary.withValues(alpha: 0.28),
+                  blurRadius: 18,
+                  offset: const Offset(0, 8),
+                ),
+              ],
             ),
+            child: Icon(
+              Icons.card_giftcard_rounded,
+              color: theme.colorScheme.onPrimary,
+              size: compact ? 24.sp : 30.sp,
+            ),
+          ),
+          SizedBox(height: compact ? 10.h : 14.h),
+          Text(
+            l10n.investPremiumUnlocked,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: primary,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.4,
+              fontSize: compact ? 11.sp : 12.sp,
+            ),
+          ),
+          SizedBox(height: 6.h),
+          Text(
+            l10n.investTitle,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.headlineMedium?.copyWith(
+              fontWeight: FontWeight.w800,
+              color: onSurface,
+              fontSize: compact ? 24.sp : 30.sp,
+              height: 1.15,
+            ),
+          ),
+          SizedBox(height: 6.h),
+          Text(
+            l10n.investSubtitle,
+            textAlign: TextAlign.center,
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: onSurface.withValues(alpha: 0.65),
+              fontSize: compact ? 12.5.sp : 14.sp,
+              height: 1.35,
+              fontWeight: FontWeight.w400,
+            ),
+          ),
+          SizedBox(height: compact ? 10.h : 14.h),
+          Expanded(
+            child: OnboardingSubscriptionFeatureCarousel(
+              controller: _pageController,
+              features: features,
+              index: _index,
+              onPageChanged: _onPageChanged,
+            ),
+          ),
+          SizedBox(height: compact ? 8.h : 12.h),
+          _TrialCtaBlock(
+            compact: compact,
+            onStartTrial: widget.onStartTrial,
+            onMaybeLater: widget.onMaybeLater,
           ),
         ],
       ),
@@ -224,48 +199,102 @@ class _ComparisonCard extends StatelessWidget {
   }
 }
 
-class _ComparisonRow extends StatelessWidget {
-  const _ComparisonRow({
-    required this.emoji,
-    required this.label,
-    required this.amount,
-    required this.muted,
-    required this.colorScheme,
+class _TrialCtaBlock extends StatelessWidget {
+  const _TrialCtaBlock({
+    required this.compact,
+    this.onStartTrial,
+    this.onMaybeLater,
   });
 
-  final String emoji;
-  final String label;
-  final String amount;
-  final bool muted;
-  final ColorScheme colorScheme;
+  final bool compact;
+  final VoidCallback? onStartTrial;
+  final VoidCallback? onMaybeLater;
 
   @override
   Widget build(BuildContext context) {
-    final textColor = muted
-        ? colorScheme.onSurfaceVariant
-        : colorScheme.primary;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context)!;
+    final radius = BorderRadius.circular(999);
 
-    return Row(
+    return Column(
       children: [
-        Text(emoji, style: TextStyle(fontSize: 18.sp)),
-        SizedBox(width: 8.w),
-        Expanded(
+        Container(
+          width: double.infinity,
+          padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
+          decoration: BoxDecoration(
+            color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.55),
+            borderRadius: radius,
+            border: Border.all(
+              color: colorScheme.outline.withValues(alpha: 0.14),
+            ),
+          ),
           child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 12.sp,
-              color: textColor,
-              fontWeight: muted ? FontWeight.w500 : FontWeight.w700,
+            l10n.investTrialPill,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: colorScheme.onSurface.withValues(alpha: 0.78),
+              fontSize: 13.sp,
+              fontWeight: FontWeight.w500,
+              height: 1.3,
             ),
           ),
         ),
-        Text(
-          amount,
-          style: TextStyle(
-            fontSize: 14.sp,
-            color: textColor,
-            fontWeight: FontWeight.w700,
-            decoration: muted ? TextDecoration.lineThrough : null,
+        SizedBox(height: compact ? 8.h : 10.h),
+        _NoCommitmentDivider(),
+        SizedBox(height: compact ? 8.h : 10.h),
+        SizedBox(
+          width: double.infinity,
+          height: compact ? 48.h : 52.h,
+          child: ElevatedButton(
+            onPressed: onStartTrial,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: colorScheme.primary,
+              foregroundColor: colorScheme.onPrimary,
+              elevation: 0,
+              shadowColor: Colors.transparent,
+              shape: RoundedRectangleBorder(borderRadius: radius),
+              padding: EdgeInsets.symmetric(horizontal: Spacing.lg.w),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: Text(
+                    l10n.getStarted,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 15.sp,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                SizedBox(width: 6.w),
+                Icon(Icons.chevron_right_rounded, size: 22.sp),
+              ],
+            ),
+          ),
+        ),
+        SizedBox(height: Spacing.sm.h),
+        TextButton(
+          onPressed: onMaybeLater,
+          style: TextButton.styleFrom(
+            padding: EdgeInsets.symmetric(
+              horizontal: 12.w,
+              vertical: 4.h,
+            ),
+            foregroundColor: colorScheme.onSurface.withValues(alpha: 0.72),
+          ),
+          child: Text(
+            l10n.continueForFree,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 13.5.sp,
+              fontWeight: FontWeight.w500,
+            ),
           ),
         ),
       ],
@@ -273,286 +302,47 @@ class _ComparisonRow extends StatelessWidget {
   }
 }
 
-class _PricingCard extends StatelessWidget {
-  const _PricingCard({
-    required this.glassBackground,
-    required this.colorScheme,
-    required this.selected,
-    required this.onTap,
-    required this.primaryPrice,
-    required this.suffix,
-    required this.subtitle,
-    this.featured = false,
-    this.enabled = true,
-    this.badgeText,
-    this.popularityText,
-  });
-
-  final Color glassBackground;
-  final ColorScheme colorScheme;
-  final bool selected;
-  final VoidCallback? onTap;
-  final String primaryPrice;
-  final String suffix;
-  final String subtitle;
-  final bool featured;
-  final bool enabled;
-  final String? badgeText;
-  final String? popularityText;
-
+class _NoCommitmentDivider extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    final borderColor = selected || featured
-        ? colorScheme.primary.withValues(alpha: featured ? 0.3 : 0.45)
-        : colorScheme.outlineVariant.withValues(alpha: 0.65);
-    final effectiveTitleColor = enabled
-        ? colorScheme.onSurface
-        : colorScheme.onSurfaceVariant.withValues(alpha: 0.78);
-    final effectiveSubtitleColor = enabled
-        ? colorScheme.onSurfaceVariant
-        : colorScheme.onSurfaceVariant.withValues(alpha: 0.72);
+    final colorScheme = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context)!;
+    final lineColor = colorScheme.outlineVariant.withValues(alpha: 0.85);
 
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(16.r),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: enabled ? onTap : null,
-            borderRadius: BorderRadius.circular(16.r),
-            child: Container(
-              width: double.infinity,
+    return Column(
+      children: [
+        Row(
+          children: [
+            Expanded(child: Divider(height: 1, color: lineColor)),
+            Container(
+              width: 28.w,
+              height: 28.w,
+              margin: EdgeInsets.symmetric(horizontal: 8.w),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(16.r),
-                color: selected
-                    ? colorScheme.primary.withValues(alpha: 0.08)
-                    : glassBackground,
-                border: Border.all(
-                  color: borderColor,
-                  width: featured ? 2 : (selected ? 1.5 : 1),
-                ),
+                color: colorScheme.surface,
+                shape: BoxShape.circle,
+                border: Border.all(color: lineColor),
               ),
-              child: Stack(
-                children: [
-                  if (featured)
-                    Positioned(
-                      top: 0,
-                      right: 0,
-                      child: Container(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 12.w,
-                          vertical: 4.h,
-                        ),
-                        decoration: BoxDecoration(
-                          color: colorScheme.primary,
-                          borderRadius: BorderRadius.only(
-                            bottomLeft: Radius.circular(12.r),
-                            topRight: Radius.circular(16.r),
-                          ),
-                        ),
-                        child: Text(
-                          badgeText ?? '',
-                          style: TextStyle(
-                            fontSize: 9.sp,
-                            fontWeight: FontWeight.w700,
-                            color: colorScheme.onPrimary,
-                            letterSpacing: 0.4,
-                          ),
-                        ),
-                      ),
-                    ),
-                  Padding(
-                    padding: EdgeInsets.all(16.r),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        RichText(
-                          text: TextSpan(
-                            style: Theme.of(context).textTheme.bodyMedium,
-                            children: [
-                              TextSpan(
-                                text: primaryPrice,
-                                style: TextStyle(
-                                  fontSize: 18.sp,
-                                  fontWeight: FontWeight.w700,
-                                  color: effectiveTitleColor,
-                                ),
-                              ),
-                              TextSpan(
-                                text: suffix,
-                                style: TextStyle(
-                                  fontSize: 12.sp,
-                                  fontWeight: FontWeight.w400,
-                                  color: effectiveSubtitleColor,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        SizedBox(height: 4.h),
-                        Text(
-                          subtitle,
-                          style: TextStyle(
-                            fontSize: 10.sp,
-                            color: effectiveSubtitleColor,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                        if (featured) ...[
-                          SizedBox(height: 8.h),
-                          Row(
-                            children: [
-                              Icon(
-                                Icons.star_rounded,
-                                size: 10.sp,
-                                color: colorScheme.primary,
-                              ),
-                              SizedBox(width: 4.w),
-                              Text(
-                                popularityText ?? '',
-                                style: TextStyle(
-                                  fontSize: 10.sp,
-                                  color: enabled
-                                      ? colorScheme.primary
-                                      : colorScheme.primary.withValues(
-                                          alpha: 0.6,
-                                        ),
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ],
+              child: Icon(
+                Icons.verified_user_outlined,
+                size: 14.sp,
+                color: colorScheme.primary,
               ),
             ),
+            Expanded(child: Divider(height: 1, color: lineColor)),
+          ],
+        ),
+        SizedBox(height: 6.h),
+        Text(
+          l10n.investNoCommitment,
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+            color: colorScheme.onSurfaceVariant,
+            fontSize: 12.sp,
+            fontWeight: FontWeight.w500,
           ),
         ),
-      ),
+      ],
     );
-  }
-}
-
-class _BenefitsCard extends StatelessWidget {
-  const _BenefitsCard({
-    required this.colorScheme,
-    required this.glassBackground,
-    required this.l10n,
-  });
-
-  final ColorScheme colorScheme;
-  final Color glassBackground;
-  final AppLocalizations l10n;
-
-  @override
-  Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(16.r),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-        child: Container(
-          width: double.infinity,
-          padding: EdgeInsets.all(16.r),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16.r),
-            color: glassBackground,
-            border: Border.all(
-              color: colorScheme.outlineVariant.withValues(alpha: 0.7),
-            ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                l10n.everythingYouGet,
-                style: TextStyle(
-                  fontSize: 10.sp,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1,
-                  color: colorScheme.onSurfaceVariant,
-                ),
-              ),
-              SizedBox(height: 4.h),
-              for (var i = 0; i < _benefits.length; i++) ...[
-                if (i > 0) SizedBox(height: 10.h),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Container(
-                      width: 16.w,
-                      height: 16.w,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: colorScheme.primary.withValues(alpha: 0.15),
-                      ),
-                      child: Icon(
-                        Icons.check_rounded,
-                        size: 9.sp,
-                        color: colorScheme.primary,
-                      ),
-                    ),
-                    SizedBox(width: 12.w),
-                    Expanded(
-                      child: Text(
-                        _benefits[i],
-                        style: TextStyle(
-                          fontSize: 11.sp,
-                          fontWeight: FontWeight.w500,
-                          color: colorScheme.onSurface,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  List<String> get _benefits => [
-    l10n.featureFocusModeAllModes,
-    l10n.featurePrayerAnalyticsStreaks,
-    l10n.featureAiAssistant,
-  ];
-}
-
-class _GeometricPatternPainter extends CustomPainter {
-  const _GeometricPatternPainter({required this.color});
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final linePaint = Paint()
-      ..color = color
-      ..strokeWidth = 0.7;
-    const spacing = 38.0;
-
-    for (double x = -size.height; x < size.width; x += spacing) {
-      canvas.drawLine(
-        Offset(x, 0),
-        Offset(x + size.height, size.height),
-        linePaint,
-      );
-    }
-    for (double x = 0; x < size.width + size.height; x += spacing) {
-      canvas.drawLine(
-        Offset(x, 0),
-        Offset(x - size.height, size.height),
-        linePaint,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _GeometricPatternPainter oldDelegate) {
-    return oldDelegate.color != color;
   }
 }

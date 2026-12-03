@@ -37,15 +37,14 @@ class AppButton extends StatelessWidget {
 
     final backgroundColor = effectiveVariant == AppButtonVariant.primary
         ? colorScheme.primary
-        : colorScheme.surfaceContainerHighest;
+        : colorScheme.primary.withValues(alpha: 0.14);
 
     final foregroundColor = effectiveVariant == AppButtonVariant.primary
         ? colorScheme.onPrimary
-        : colorScheme.onSurfaceVariant;
+        : colorScheme.primary;
 
     return SizedBox(
       width: double.infinity,
-      height: 56.h,
       child: ElevatedButton(
         onPressed: _isDisabled ? null : onPressed,
         style: ElevatedButton.styleFrom(
@@ -55,12 +54,14 @@ class AppButton extends StatelessWidget {
           disabledForegroundColor: foregroundColor,
           elevation: 2,
           shadowColor: Colors.black.withValues(alpha: 0.1),
+          minimumSize: Size(double.infinity, 56.h),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16.r),
           ),
           padding: EdgeInsets.symmetric(
             horizontal: Spacing.lg.w,
-            vertical: Spacing.md.h,
+            vertical: 14.h,
           ),
         ),
         child: loading

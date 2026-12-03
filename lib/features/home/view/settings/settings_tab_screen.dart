@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io' show Platform;
 
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -13,7 +13,10 @@ import '../../../../core/constants/app_languages.dart';
 import '../../../../core/util/store_subscription_links.dart';
 import '../../../../core/superwall/app_superwall.dart';
 import '../../../../core/superwall/premium_gate.dart';
+import '../../../../core/services/app_review_service.dart';
 import '../../../../core/services/locale_service.dart';
+import '../../../../core/services/prayer_live_activity_service.dart';
+import '../../../../core/services/prayer_live_activity_toggle.dart';
 import '../../../../core/services/theme_service.dart';
 import '../../../../core/services/user_profile_service.dart';
 import '../../../../core/widgets/widgets.dart';
@@ -21,28 +24,120 @@ import '../../../../features/onboarding/model/asr_calculation_option.dart';
 import '../../../../features/onboarding/model/location_suggestion.dart';
 import '../../../../features/onboarding/model/sect_option.dart';
 import '../../../../features/onboarding/view/onboarding_location_page.dart';
+import '../../../../features/tajweed/view/tajweed_asset_debug_screen.dart'
+    deferred as tajweed_asset_debug;
 import '../../../../l10n/app_localizations.dart';
-import 'app_demo_video_settings_card.dart';
+import '../../../focus/model/focus_models.dart';
+import '../../helpers/lock_screen_style_preference.dart';
+import '../../services/prayer_settings_service.dart';
+import '../../viewmodel/home_tab_view_model.dart';
+import '../widgets/lock_screen_options/lock_screen_options_popup.dart';
+import '../widgets/lock_screen_options/lock_screen_style.dart';
+import 'settings_about_screen.dart';
+import 'settings_app_demo_screen.dart';
 import 'settings_calculation_method_screen.dart';
+import 'settings_list_widgets.dart';
+import 'settings_prayer_alarms_screen.dart';
 
 class SettingsTabScreen extends StatefulWidget {
-  const SettingsTabScreen({super.key, this.isTabActive = false});
+  const SettingsTabScreen({super.key, this.onRequestEnableFocusMode});
 
-  /// True when this tab is the selected bottom-nav destination (avoids
-  /// initializing the demo video while other tabs are visible).
-  final bool isTabActive;
+  /// Handoff from Focus Mode App Demos → Focus tab enable / Superwall flow.
+  final ValueChanged<FocusModeType>? onRequestEnableFocusMode;
 
   @override
   State<SettingsTabScreen> createState() => _SettingsTabScreenState();
 }
 
-class _SettingsTabScreenState extends State<SettingsTabScreen> {
+class _SettingsTabScreenState extends State<SettingsTabScreen>
+    with WidgetsBindingObserver {
   late final Future<PackageInfo> _packageInfoFuture;
+  bool _liveActivityEnabled = false;
+  bool _liveActivitySupported = false;
+  bool _liveActivityBusy = false;
+  LockScreenStyle _lockScreenStyle = LockScreenStyle.classic;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    if (PrayerLiveActivityService.visibleOnThisPlatform) {
+      PrayerLiveActivityService.instance.preferenceListenable.addListener(
+        _onLiveActivityPreferenceChanged,
+      );
+      unawaited(_loadLiveActivityState());
+    }
     _packageInfoFuture = PackageInfo.fromPlatform();
+    unawaited(_loadLockScreenStyle());
+  }
+
+  @override
+  void dispose() {
+    if (PrayerLiveActivityService.visibleOnThisPlatform) {
+      PrayerLiveActivityService.instance.preferenceListenable.removeListener(
+        _onLiveActivityPreferenceChanged,
+      );
+    }
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  void _onLiveActivityPreferenceChanged() {
+    if (!mounted) return;
+    unawaited(_loadLiveActivityState());
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        PrayerLiveActivityService.visibleOnThisPlatform) {
+      unawaited(_loadLiveActivityState());
+    }
+  }
+
+  Future<void> _loadLiveActivityState() async {
+    final caps = await PrayerLiveActivityService.instance.getCapabilities();
+    final supported = caps['supportsLiveActivity'] == true;
+    final enabled = supported
+        ? await PrayerLiveActivityService.instance.resolveEnabled()
+        : false;
+    if (!mounted) return;
+    setState(() {
+      _liveActivityEnabled = enabled;
+      _liveActivitySupported = supported;
+    });
+    if (enabled) {
+      unawaited(PrayerLiveActivityService.instance.syncFromStorage());
+    } else {
+      unawaited(PrayerLiveActivityService.instance.stop());
+    }
+  }
+
+  Future<void> _loadLockScreenStyle() async {
+    final style = await LockScreenStylePreference.ensureSelected();
+    if (!mounted) return;
+    setState(() => _lockScreenStyle = style);
+  }
+
+  Future<void> _openLockScreenOptions() async {
+    await LockScreenOptionsPopup.show(context);
+    if (!mounted) return;
+    await _loadLockScreenStyle();
+  }
+
+  Future<void> _setLiveActivityEnabled(bool value) async {
+    if (!_liveActivitySupported || _liveActivityBusy) return;
+    setState(() => _liveActivityBusy = true);
+    try {
+      final ok = await PrayerLiveActivityToggle.applyWithDialogs(
+        context,
+        enabled: value,
+      );
+      if (!mounted) return;
+      if (ok) setState(() => _liveActivityEnabled = value);
+    } finally {
+      if (mounted) setState(() => _liveActivityBusy = false);
+    }
   }
 
   Future<void> _showSectPicker(BuildContext context) async {
@@ -83,7 +178,7 @@ class _SettingsTabScreenState extends State<SettingsTabScreen> {
                       children: [
                         Expanded(
                           child: Text(
-                            option.label,
+                            option.localizedLabel(l10n),
                             style: Theme.of(ctx).textTheme.bodyLarge,
                           ),
                         ),
@@ -101,6 +196,16 @@ class _SettingsTabScreenState extends State<SettingsTabScreen> {
           ),
         );
       },
+    );
+  }
+
+  Future<void> _openTajweedAssetDebug(BuildContext context) async {
+    await tajweed_asset_debug.loadLibrary();
+    if (!context.mounted) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => tajweed_asset_debug.TajweedAssetDebugScreen(),
+      ),
     );
   }
 
@@ -288,7 +393,6 @@ class _SettingsTabScreenState extends State<SettingsTabScreen> {
   }
 
   Future<void> _onContactUsTapped(BuildContext context) async {
-    // final l10n = AppLocalizations.of(context)!;
     final uri = Uri(scheme: 'mailto', path: 'rnr1710678@gmail.com');
     try {
       final launched = await launchUrl(
@@ -418,7 +522,7 @@ class _SettingsTabScreenState extends State<SettingsTabScreen> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _SettingsCardButton(
+                    SettingsCardButton(
                       icon: Icons.workspace_premium_rounded,
                       iconBackground: const LinearGradient(
                         colors: [Color(0xFF0F766E), Color(0xFF34D399)],
@@ -436,15 +540,15 @@ class _SettingsTabScreenState extends State<SettingsTabScreen> {
                 );
               },
             ),
-            _SettingsGroup(
+            SettingsGroup(
               children: [
-                _SettingsRow(
+                SettingsRow(
                   icon: Icons.person_outline_rounded,
                   label: l10n.settingsUsernameLabel,
                   value: profile.userName,
                   onTap: () => unawaited(_onEditUsernameTapped(context)),
                 ),
-                _SettingsRow(
+                SettingsRow(
                   icon: Icons.language_rounded,
                   label: l10n.language,
                   value: '${currentLang.flag} ${currentLang.label}',
@@ -453,23 +557,23 @@ class _SettingsTabScreenState extends State<SettingsTabScreen> {
               ],
             ),
             const SizedBox(height: 16),
-            _SettingsSectionHeader(
+            SettingsSectionHeader(
               icon: Icons.public_rounded,
               label: l10n.settingsPrayerCalculationSection,
             ),
             const SizedBox(height: 8),
-            _SettingsGroup(
+            SettingsGroup(
               children: [
-                _SettingsRow(
+                SettingsRow(
                   icon: Icons.people_outline_rounded,
                   label: l10n.sectTitle,
-                  value: profile.sect.label,
+                  value: profile.sect.localizedLabel(l10n),
                   onTap: () => unawaited(_showSectPicker(context)),
                 ),
-                _SettingsRow(
+                SettingsRow(
                   icon: Icons.calculate_outlined,
                   label: l10n.settingsCalculationMethodTitle,
-                  value: profile.calculationMethod.label,
+                  value: profile.calculationMethod.localizedLabel(l10n),
                   onTap: () {
                     Navigator.of(context).push(
                       MaterialPageRoute<void>(
@@ -478,7 +582,7 @@ class _SettingsTabScreenState extends State<SettingsTabScreen> {
                     );
                   },
                 ),
-                _SettingsRow(
+                SettingsRow(
                   icon: Icons.wb_sunny_outlined,
                   label: l10n.settingsAsrCalculationTitle,
                   value: profile.asrMethod == AsrCalculationOption.standard
@@ -496,7 +600,7 @@ class _SettingsTabScreenState extends State<SettingsTabScreen> {
                           );
                         },
                 ),
-                _SettingsRow(
+                SettingsRow(
                   icon: Icons.location_on_outlined,
                   label: l10n.settingsLocationLabel,
                   value: profile.locationLabel,
@@ -510,12 +614,55 @@ class _SettingsTabScreenState extends State<SettingsTabScreen> {
                     );
                   },
                 ),
+                SettingsRow(
+                  icon: Icons.alarm_rounded,
+                  label: l10n.settingsPrayerAlarmsTitle,
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const SettingsPrayerAlarmsScreen(),
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
+            if (PrayerLiveActivityService.visibleOnThisPlatform) ...[
+              const SizedBox(height: 16),
+              SettingsGroup(
+                children: [
+                  SettingsSubtitleSwitchRow(
+                    icon: Icons.notifications_active_outlined,
+                    label: l10n.liveActivityEnableLabel,
+                    subtitle: _liveActivitySupported
+                        ? (_liveActivityEnabled
+                              ? l10n.liveActivityStatusActive
+                              : l10n.liveActivityStatusOff)
+                        : l10n.liveActivityUnsupported,
+                    value: _liveActivityEnabled,
+                    enabled: _liveActivitySupported && !_liveActivityBusy,
+                    onChanged: _liveActivitySupported && !_liveActivityBusy
+                        ? (value) => unawaited(_setLiveActivityEnabled(value))
+                        : null,
+                  ),
+                ],
+              ),
+            ],
+            const SizedBox(height: 16),
+            SettingsGroup(
+              children: [
+                SettingsRow(
+                  icon: Icons.stay_current_portrait_outlined,
+                  label: l10n.lockScreenOptionsTitle,
+                  value: _lockScreenStyle.title(l10n),
+                  onTap: () => unawaited(_openLockScreenOptions()),
+                ),
               ],
             ),
             const SizedBox(height: 16),
-            _SettingsGroup(
+            SettingsGroup(
               children: [
-                _SettingsSwitchRow(
+                SettingsSwitchRow(
                   icon: themeService.isDarkModeEnabled
                       ? Icons.dark_mode_outlined
                       : Icons.light_mode_outlined,
@@ -526,14 +673,20 @@ class _SettingsTabScreenState extends State<SettingsTabScreen> {
               ],
             ),
             const SizedBox(height: 16),
-            _SettingsGroup(
+            SettingsGroup(
               children: [
-                _SettingsRow(
+                SettingsRow(
                   icon: Icons.info_outline_rounded,
                   label: l10n.settingsAboutTitle,
                   onTap: () => _onAboutTapped(context),
                 ),
-                _SettingsRow(
+                SettingsRow(
+                  icon: Icons.star_rounded,
+                  label: l10n.settingsRateDeenFocus,
+                  onTap: () =>
+                      unawaited(AppReviewService.requestReviewManually()),
+                ),
+                SettingsRow(
                   icon: Icons.email_outlined,
                   label: l10n.settingsContactUsTitle,
                   onTap: () => unawaited(_onContactUsTapped(context)),
@@ -541,7 +694,38 @@ class _SettingsTabScreenState extends State<SettingsTabScreen> {
               ],
             ),
             const SizedBox(height: 16),
-            AppDemoVideoSettingsCard(isTabActive: widget.isTabActive),
+            SettingsGroup(
+              children: [
+                SettingsRow(
+                  icon: Icons.play_circle_outline_rounded,
+                  label: l10n.settingsAppDemoLabel,
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => SettingsAppDemoScreen(
+                          onRequestEnableFocusMode:
+                              widget.onRequestEnableFocusMode,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
+            // Debug harness only — production Tajweed toggle lives in
+            // Reading Settings (on by default).
+            if (kDebugMode && !kIsWeb && Platform.isAndroid) ...[
+              const SizedBox(height: 16),
+              SettingsGroup(
+                children: [
+                  SettingsRow(
+                    icon: Icons.bug_report_outlined,
+                    label: 'Tajweed Asset Debug',
+                    onTap: () => unawaited(_openTajweedAssetDebug(context)),
+                  ),
+                ],
+              ),
+            ],
             const SizedBox(height: 12),
             _AppVersionText(packageInfoFuture: _packageInfoFuture),
           ],
@@ -599,7 +783,10 @@ class _SettingsLocationScreenState extends State<SettingsLocationScreen> {
   @override
   void initState() {
     super.initState();
-    _selectedLocation = widget.initialSelection;
+    // Do not pre-select the saved row for Save — a stale name/coords pair
+    // (e.g. "Lahore" label with Singapore lat/lng) must not be re-persisted.
+    // User must pick GPS or a city search result with fresh coordinates.
+    _selectedLocation = null;
   }
 
   @override
@@ -607,455 +794,80 @@ class _SettingsLocationScreenState extends State<SettingsLocationScreen> {
     final keyboardOpen = MediaQuery.of(context).viewInsets.bottom > 0;
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: CustomAppBar(title: l10n.settingsLocationLabel),
-      body: Column(
-        children: [
-          Expanded(
-            child: OnboardingLocationPage(
-              initialSelection: widget.initialSelection,
-              autoFetchLocation: false,
-              onLocationSelected: (value) {
-                setState(() {
-                  _selectedLocation = value;
-                });
-              },
+      body: SafeArea(
+        child: Column(
+          children: [
+            AppCenteredNavHeader(
+              title: l10n.settingsLocationLabel,
+              backLabel: l10n.calendarBack,
+              onBack: () => Navigator.of(context).pop(),
             ),
-          ),
-          if (!keyboardOpen)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-              child: SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: _selectedLocation == null || _saving
-                      ? null
-                      : () async {
-                          setState(() => _saving = true);
-                          await context.read<UserProfileService>().setLocation(
-                            _selectedLocation!,
-                          );
-                          if (context.mounted) Navigator.of(context).pop();
-                        },
-                  child: Text(
-                    _saving
-                        ? l10n.settingsSavingLocation
-                        : l10n.settingsSaveLocation,
-                  ),
-                ),
+            Expanded(
+              child: OnboardingLocationPage(
+                initialSelection: widget.initialSelection,
+                onLocationSelected: (value) {
+                  setState(() {
+                    _selectedLocation = value;
+                  });
+                },
+                onPermissionLocationResolved: (value) {
+                  setState(() {
+                    _selectedLocation = value;
+                  });
+                },
+                onManualLocationResolved: (value) {
+                  setState(() {
+                    _selectedLocation = value;
+                  });
+                },
               ),
             ),
-        ],
-      ),
-    );
-  }
-}
-
-class SettingsAboutScreen extends StatelessWidget {
-  const SettingsAboutScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final l10n = AppLocalizations.of(context)!;
-    return Scaffold(
-      appBar: CustomAppBar(title: l10n.settingsAboutTitle),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          Container(
-            padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              color: colorScheme.surfaceContainer,
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(
-                color: colorScheme.outlineVariant.withValues(alpha: 0.35),
-              ),
-            ),
-            child: Column(
-              children: [
-                Container(
-                  width: 80,
-                  height: 80,
-                  decoration: BoxDecoration(
-                    color: colorScheme.primaryContainer,
-                    borderRadius: BorderRadius.circular(24),
-                  ),
-                  child: Icon(
-                    Icons.mosque_outlined,
-                    size: 40,
-                    color: colorScheme.primary,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  l10n.appTitle,
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  l10n.settingsAboutTagline,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 20),
-                Text(
-                  l10n.settingsAboutDescription,
-                  style: Theme.of(context).textTheme.bodyMedium,
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 24),
-                _AboutFeatureItem(
-                  text: l10n.settingsAboutFeature1,
-                  colorScheme: colorScheme,
-                ),
-                const SizedBox(height: 10),
-                _AboutFeatureItem(
-                  text: l10n.settingsAboutFeature2,
-                  colorScheme: colorScheme,
-                ),
-                const SizedBox(height: 10),
-                _AboutFeatureItem(
-                  text: l10n.settingsAboutFeature3,
-                  colorScheme: colorScheme,
-                ),
-                const SizedBox(height: 10),
-                _AboutFeatureItem(
-                  text: l10n.settingsAboutFeature4,
-                  colorScheme: colorScheme,
-                ),
-                const SizedBox(height: 10),
-                _AboutFeatureItem(
-                  text: l10n.settingsAboutFeature5,
-                  colorScheme: colorScheme,
-                ),
-                const SizedBox(height: 24),
-                SizedBox(
+            if (!keyboardOpen)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                child: SizedBox(
                   width: double.infinity,
-                  child: Text(
-                    l10n.settingsAboutFocusDescription,
-                    style: Theme.of(context).textTheme.bodyMedium,
-                    textAlign: TextAlign.start,
-                  ),
-                ),
-                const SizedBox(height: 24),
-                SizedBox(
-                  width: double.infinity,
-                  child: Text(
-                    l10n.settingsAboutFooter,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                    textAlign: TextAlign.start,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _AboutFeatureItem extends StatelessWidget {
-  const _AboutFeatureItem({required this.text, required this.colorScheme});
-
-  final String text;
-  final ColorScheme colorScheme;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          width: 20,
-          height: 20,
-          margin: const EdgeInsets.only(top: 2),
-          decoration: BoxDecoration(
-            color: colorScheme.primaryContainer,
-            shape: BoxShape.circle,
-          ),
-          child: Icon(
-            Icons.check_rounded,
-            size: 14,
-            color: colorScheme.primary,
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Text(text, style: Theme.of(context).textTheme.bodyMedium),
-        ),
-      ],
-    );
-  }
-}
-
-class _SettingsCardButton extends StatelessWidget {
-  const _SettingsCardButton({
-    required this.icon,
-    required this.iconBackground,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final Gradient iconBackground;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(24),
-        child: Ink(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: colorScheme.surfaceContainer,
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(
-              color: colorScheme.outlineVariant.withValues(alpha: 0.35),
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.04),
-                blurRadius: 16,
-                offset: const Offset(0, 6),
-              ),
-            ],
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  gradient: iconBackground,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: const Icon(
-                  Icons.workspace_premium_rounded,
-                  color: Colors.white,
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Icon(
-                Icons.chevron_right_rounded,
-                color: colorScheme.onSurfaceVariant,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _SettingsGroup extends StatelessWidget {
-  const _SettingsGroup({required this.children});
-
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return Container(
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainer,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.35),
-        ),
-      ),
-      child: Column(children: children),
-    );
-  }
-}
-
-class _SettingsRow extends StatelessWidget {
-  const _SettingsRow({
-    required this.icon,
-    required this.label,
-    this.value,
-    this.onTap,
-    this.disabled = false,
-  });
-
-  final IconData icon;
-  final String label;
-  final String? value;
-  final VoidCallback? onTap;
-  final bool disabled;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final disabledColor = colorScheme.onSurface.withValues(alpha: 0.38);
-    return Opacity(
-      opacity: disabled ? 0.45 : 1.0,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: disabled ? null : onTap,
-          borderRadius: BorderRadius.circular(24),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Row(
-                    children: [
-                      Icon(
-                        icon,
-                        size: 20,
-                        color: disabled
-                            ? disabledColor
-                            : colorScheme.onSurfaceVariant,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          label,
-                          style: Theme.of(context).textTheme.titleSmall
-                              ?.copyWith(
-                                fontWeight: FontWeight.w600,
-                                color: disabled ? disabledColor : null,
-                              ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 170),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (value != null)
-                        Flexible(
-                          child: Text(
-                            value!,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.end,
-                            style: Theme.of(context).textTheme.bodySmall
-                                ?.copyWith(color: colorScheme.onSurfaceVariant),
-                          ),
-                        ),
-                      if (value != null) const SizedBox(width: 6),
-                      Icon(
-                        Icons.chevron_right_rounded,
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _SettingsSectionHeader extends StatelessWidget {
-  const _SettingsSectionHeader({required this.icon, required this.label});
-
-  final IconData icon;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return Row(
-      children: [
-        Icon(icon, size: 18, color: colorScheme.primary),
-        const SizedBox(width: 8),
-        Text(
-          label,
-          style: Theme.of(context).textTheme.titleSmall?.copyWith(
-            fontWeight: FontWeight.w700,
-            color: colorScheme.primary,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _SettingsSwitchRow extends StatelessWidget {
-  const _SettingsSwitchRow({
-    required this.icon,
-    required this.label,
-    required this.value,
-    required this.onChanged,
-  });
-
-  final IconData icon;
-  final String label;
-  final bool value;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Expanded(
-            child: Row(
-              children: [
-                Icon(icon, size: 20, color: colorScheme.onSurfaceVariant),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    label,
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
+                  child: FilledButton(
+                    onPressed: _selectedLocation == null ||
+                            _selectedLocation!.latitude == null ||
+                            _selectedLocation!.longitude == null ||
+                            _saving
+                        ? null
+                        : () async {
+                            setState(() => _saving = true);
+                            final selected = _selectedLocation!;
+                            final profile =
+                                context.read<UserProfileService>();
+                            final prayerSettings =
+                                context.read<PrayerSettingsService>();
+                            await prayerSettings.clearAllCustomTimes();
+                            await profile.setLocation(selected);
+                            if (!context.mounted) return;
+                            // Home may not be under this route — try to refresh.
+                            try {
+                              await context
+                                  .read<HomeTabViewModel>()
+                                  .syncLocationIfChanged(
+                                    selected.latitude,
+                                    selected.longitude,
+                                    selected.title,
+                                    selected.subtitle,
+                                  );
+                            } on ProviderNotFoundException {
+                              // Opened from a context without Home VM.
+                            }
+                            if (context.mounted) Navigator.of(context).pop();
+                          },
+                    child: Text(
+                      _saving
+                          ? l10n.settingsSavingLocation
+                          : l10n.settingsSaveLocation,
                     ),
                   ),
                 ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 12),
-          Switch.adaptive(value: value, onChanged: onChanged),
-        ],
+              ),
+          ],
+        ),
       ),
     );
   }

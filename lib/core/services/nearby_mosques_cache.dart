@@ -12,6 +12,19 @@ abstract class NearbyMosquesCache {
   static Future<({double lat, double lng, DateTime fetched, List<NearbyMosque> mosques})?> readValid({
     required double latitude,
     required double longitude,
+  }) {
+    return readNearby(
+      latitude: latitude,
+      longitude: longitude,
+    );
+  }
+
+  /// Last saved search for this spot. [ignoreTtl] keeps expired results so the
+  /// map can stay filled while a live refresh runs.
+  static Future<({double lat, double lng, DateTime fetched, List<NearbyMosque> mosques})?> readNearby({
+    required double latitude,
+    required double longitude,
+    bool ignoreTtl = false,
   }) async {
     final cachedLat = await StorageService.nearbyMosquesCacheLatitude;
     final cachedLng = await StorageService.nearbyMosquesCacheLongitude;
@@ -36,7 +49,7 @@ abstract class NearbyMosquesCache {
     }
 
     final fetched = DateTime.fromMillisecondsSinceEpoch(fetchedMs, isUtc: false);
-    if (DateTime.now().difference(fetched) > ttl) {
+    if (!ignoreTtl && DateTime.now().difference(fetched) > ttl) {
       return null;
     }
 
@@ -88,6 +101,9 @@ abstract class NearbyMosquesCache {
             'latitude': m.latitude,
             'longitude': m.longitude,
             'distanceMeters': m.distanceMeters,
+            'confidence': m.confidence.name,
+            'openingHours': m.openingHours,
+            'denomination': m.denomination.rawValues,
             'googleMapsUri': m.googleMapsUri,
           },
         )
@@ -108,6 +124,12 @@ abstract class NearbyMosquesCache {
               latitude: (map['latitude'] as num?)?.toDouble() ?? 0,
               longitude: (map['longitude'] as num?)?.toDouble() ?? 0,
               distanceMeters: (map['distanceMeters'] as num?)?.toDouble() ?? 0,
+              confidence: _decodeConfidence(map['confidence'] as String?),
+              openingHours: map['openingHours'] as String?,
+              denomination: NearbyMosqueDenomination.resolve(
+                osmTag: _denominationRawForResolve(map['denomination']),
+                name: map['name'] as String?,
+              ),
               googleMapsUri: map['googleMapsUri'] as String?,
             );
           })
@@ -115,6 +137,28 @@ abstract class NearbyMosquesCache {
     } catch (_) {
       return const [];
     }
+  }
+
+  static String? _denominationRawForResolve(Object? raw) {
+    if (raw is List) {
+      final joined = raw
+          .map((e) => e?.toString() ?? '')
+          .where((s) => s.trim().isNotEmpty)
+          .join(';');
+      return joined.isEmpty ? null : joined;
+    }
+    if (raw is String) {
+      final trimmed = raw.trim();
+      return trimmed.isEmpty ? null : trimmed;
+    }
+    return null;
+  }
+
+  static NearbyMosqueConfidence _decodeConfidence(String? raw) {
+    return NearbyMosqueConfidence.values.firstWhere(
+      (value) => value.name == raw,
+      orElse: () => NearbyMosqueConfidence.high,
+    );
   }
 
   static double _distanceMeters({

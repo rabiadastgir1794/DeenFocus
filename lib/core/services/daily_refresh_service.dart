@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../../features/home/helpers/home_daily_verse_helper.dart';
 import '../../features/home/helpers/home_prayer_times_helper.dart';
 import 'app_notification_service.dart';
+import 'prayer_alarm_service.dart';
 import 'storage_service.dart';
 import 'widget_sync_service.dart';
 
@@ -26,6 +27,11 @@ class DailyRefreshService {
   Future<void> refreshNow() async {
     await HomeDailyVerseHelper.getOrGenerateDailyVerseRef();
 
+    // Cycle Mode expiry is calendar-based — does not need location. Keep it
+    // outside the prayer-times gate so Android boot/resume still reconciles
+    // AlarmManager id 5100 when location is missing.
+    await AppNotificationService.instance.syncCycleModeExpiryNotification();
+
     final latitude = await StorageService.locationLatitude;
     final longitude = await StorageService.locationLongitude;
     if (latitude != null && longitude != null) {
@@ -33,7 +39,19 @@ class DailyRefreshService {
         latitude: latitude,
         longitude: longitude,
       );
+      final needsPrayerReschedule =
+          await StorageService.needsPrayerNotificationReschedule;
       await AppNotificationService.instance.reschedulePrayerNotifications(
+        latitude: latitude,
+        longitude: longitude,
+        forceReschedule: needsPrayerReschedule,
+      );
+      await PrayerAlarmService.instance.rescheduleAlarms(
+        latitude: latitude,
+        longitude: longitude,
+        forceReschedule: needsPrayerReschedule,
+      );
+      await AppNotificationService.instance.syncNightlyWrapUpReminder(
         latitude: latitude,
         longitude: longitude,
       );

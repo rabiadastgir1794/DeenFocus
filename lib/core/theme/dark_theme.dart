@@ -1,16 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 
+import '../logger/startup_probe.dart';
 import 'app_colors.dart';
+import 'app_text_theme.dart';
 
 ThemeData get darkTheme {
+  StartupProbe.detail('darkTheme getter enter');
+  return darkThemeWithText(buildAppTextTheme(Brightness.dark));
+}
+
+ThemeData darkThemeWithText(TextTheme textTheme) {
   return ThemeData(
     useMaterial3: true,
     brightness: Brightness.dark,
-    textTheme: GoogleFonts.plusJakartaSansTextTheme(
-      ThemeData(brightness: Brightness.dark, useMaterial3: true).textTheme,
-    ),
+    fontFamily: kAppFontFamily,
+    textTheme: textTheme,
     colorScheme: const ColorScheme.dark(
       primary: AppColors.primaryDark,
       onPrimary: AppColors.onPrimaryDark,
@@ -91,6 +96,25 @@ ThemeData get darkTheme {
       color: AppColors.cardBackgroundDark,
       elevation: 0,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+    ),
+    navigationBarTheme: NavigationBarThemeData(
+      labelTextStyle: WidgetStateProperty.resolveWith((states) {
+        final selected = states.contains(WidgetState.selected);
+        return textTheme.labelSmall?.copyWith(
+          height: 1.15,
+          fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+        );
+      }),
+    ),
+    listTileTheme: ListTileThemeData(
+      titleTextStyle: textTheme.titleSmall,
+      subtitleTextStyle: textTheme.bodySmall,
+    ),
+    dialogTheme: DialogThemeData(
+      titleTextStyle: textTheme.titleLarge?.copyWith(
+        fontWeight: FontWeight.w700,
+      ),
+      contentTextStyle: textTheme.bodyMedium,
     ),
   );
 }

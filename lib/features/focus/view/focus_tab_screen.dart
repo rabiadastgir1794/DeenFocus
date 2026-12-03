@@ -14,8 +14,11 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_permission_dialog.dart';
 import '../../../core/widgets/focus_app_icon.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../home/view/widgets/lock_screen_options/lock_screen_options_popup.dart';
+import '../focus_entry_intent.dart';
 import '../model/focus_models.dart';
 import '../viewmodel/focus_controller.dart';
+import 'focus_apps_picker_sheet.dart';
 
 String _salahBlockingDescription(AppLocalizations l10n) {
   return l10n.focusPrayerBlockingDescriptionIos;
@@ -42,19 +45,58 @@ class _FocusTabScreenState extends State<FocusTabScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    FocusEntryIntent.pendingModeToEnable.addListener(_onPendingEnableRequested);
     // Idempotent: focus state is warmed from [_AppLifecycleObserver] after first
     // frame so Home stays in sync; keep this so opening Focus before that callback
     // (e.g. very fast tap) still initializes.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       unawaited(context.read<FocusController>().initialize());
+      unawaited(_consumePendingEnableRequest());
     });
   }
 
   @override
   void dispose() {
+    FocusEntryIntent.pendingModeToEnable.removeListener(
+      _onPendingEnableRequested,
+    );
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
+  }
+
+  void _onPendingEnableRequested() {
+    unawaited(_consumePendingEnableRequest());
+  }
+
+  bool _isModeEnabled(FocusSettings settings, FocusModeType mode) {
+    return switch (mode) {
+      FocusModeType.child => settings.childModeEnabled,
+      FocusModeType.nightDiscipline => settings.nightDisciplineEnabled,
+      FocusModeType.salah => settings.salahModeEnabled,
+    };
+  }
+
+  /// App Demo handoff: open Focus and reuse the normal enable / Superwall path.
+  Future<void> _consumePendingEnableRequest() async {
+    final mode = FocusEntryIntent.takePendingMode();
+    if (mode == null || !mounted) return;
+
+    final vm = context.read<FocusController>();
+    await vm.initialize();
+    if (!mounted) return;
+
+    // Already on — land on Focus without re-running paywall / enable.
+    if (_isModeEnabled(vm.settings, mode)) return;
+
+    final l10n = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    await _runEnableModeFlow(
+      vm: vm,
+      mode: mode,
+      messenger: messenger,
+      l10n: l10n,
+    );
   }
 
   @override
@@ -162,11 +204,63 @@ class _FocusTabScreenState extends State<FocusTabScreen>
                 onToggleMode: _handleToggleMode,
                 onPickNightTime: _handlePickNightTime,
               ),
+              const SizedBox(height: 8),
+              _DiagnosticAppLockButton(
+                onTap: () => unawaited(_openDiagnosticAppLockSheet()),
+              ),
             ],
           ),
         ),
       ),
     );
+  }
+
+  Future<void> _openDiagnosticAppLockSheet() async {
+    if (!mounted) return;
+    final vm = context.read<FocusController>();
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) {
+        return ChangeNotifierProvider<FocusController>.value(
+          value: vm,
+          child: _DiagnosticAppLockSheet(
+            ensureAndroidBlocking: () async {
+              final accepted =
+                  await _ensureFocusAccessibilityDisclosureAccepted();
+              if (!accepted) return false;
+              return _ensureAndroidBlockingAccess(FocusModeType.child);
+            },
+            ensureIosScreenTime: () => _ensureDiagnosticScreenTimeAccess(),
+          ),
+        );
+      },
+    );
+  }
+
+  Future<bool> _ensureDiagnosticScreenTimeAccess() async {
+    if (defaultTargetPlatform != TargetPlatform.iOS) return true;
+    if (!mounted) return false;
+    final l10n = AppLocalizations.of(context)!;
+    setState(() => _isAuthorizingScreenTime = true);
+    try {
+      final result =
+          await PermissionService.requestScreenTimeAccessDetailed();
+      if (!mounted) return false;
+      if (result.granted) return true;
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        SnackBar(
+          content: Text(result.userFacingMessage(l10n)),
+        ),
+      );
+      return false;
+    } finally {
+      if (mounted) setState(() => _isAuthorizingScreenTime = false);
+    }
   }
 
   _TopBannerData? _computeTopBannerData(
@@ -298,19 +392,8 @@ class _FocusTabScreenState extends State<FocusTabScreen>
     await _runSelectAppsFlow(vm, l10n);
   }
 
-  /// Premium is required only when fetching/opening the installed-app list, not
-  /// when toggling individual apps or showing an already-loaded grid.
-  Future<void> _requestInstalledAppsAfterPremium(FocusController vm) async {
-    await PremiumGate.presentIfNeeded(
-      context: context,
-      onAccess: () {
-        if (!mounted) return;
-        unawaited(vm.requestInstalledApps());
-      },
-      debugContext: 'focus:load_apps',
-    );
-  }
-
+  /// Opens Screen Time / installed apps so the user can pick blocked apps.
+  /// Paywall is not shown here — it runs when a Focus mode is toggled on.
   Future<void> _runSelectAppsFlow(
     FocusController vm,
     AppLocalizations l10n,
@@ -329,14 +412,13 @@ class _FocusTabScreenState extends State<FocusTabScreen>
         messenger?.showSnackBar(
           SnackBar(
             content: Text(
-              authResult.userFacingMessage() ??
-                  l10n.focusScreenTimeRequiredSelectApps,
+              authResult.userFacingMessage(l10n),
             ),
           ),
         );
         return;
       }
-      await _requestInstalledAppsAfterPremium(vm);
+      await vm.requestInstalledApps();
       return;
     }
     final acceptedDisclosure =
@@ -347,29 +429,13 @@ class _FocusTabScreenState extends State<FocusTabScreen>
       );
       return;
     }
-    // Hiding the selector — no gate needed.
     if (_showGlobalSelector) {
       setState(() => _showGlobalSelector = false);
       return;
     }
 
-    // Always verify subscription before opening the selector. The warm
-    // cache may have pre-loaded apps without icons, so requestInstalledApps()
-    // inside onAccess ensures icons are loaded and subscription is confirmed.
-    await _openSelectorAfterPremium(vm);
-  }
-
-  Future<void> _openSelectorAfterPremium(FocusController vm) async {
-    if (!mounted) return;
-    await PremiumGate.presentIfNeeded(
-      context: context,
-      onAccess: () {
-        if (!mounted) return;
-        setState(() => _showGlobalSelector = true);
-        unawaited(vm.requestInstalledApps());
-      },
-      debugContext: 'focus:load_apps',
-    );
+    setState(() => _showGlobalSelector = true);
+    await vm.requestInstalledApps();
   }
 
   Future<void> _enableModeAfterPremium(
@@ -391,8 +457,7 @@ class _FocusTabScreenState extends State<FocusTabScreen>
         messenger?.showSnackBar(
           SnackBar(
             content: Text(
-              authResult.userFacingMessage() ??
-                  l10n.focusScreenTimeRequiredBlockIphone,
+              authResult.userFacingMessage(l10n),
             ),
           ),
         );
@@ -663,7 +728,6 @@ class _ActiveModeBanner extends StatelessWidget {
                 Text(
                   detail,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    fontSize: 11,
                     color: colorScheme.onSurfaceVariant,
                     height: 1.35,
                   ),
@@ -746,7 +810,10 @@ class _SelectedAppsSection extends StatelessWidget {
               if (data.isIosSelection) {
                 return Padding(
                   padding: const EdgeInsets.only(top: 12),
-                  child: _IosSelectedAppsBanner(summary: data.iosSummary),
+                  child: _IosSelectedAppsBanner(
+                    summary: data.iosSummary,
+                    isLocked: data.isLocked,
+                  ),
                 );
               }
               if (data.globalApps.isEmpty) {
@@ -757,6 +824,7 @@ class _SelectedAppsSection extends StatelessWidget {
                 child: _SelectedAppsList(
                   apps: data.globalApps,
                   iconBytesByPackage: data.iconBytesByPackage,
+                  isLocked: data.isLocked,
                   onRemoveSelectedApp: onRemoveSelectedApp,
                 ),
               );
@@ -778,7 +846,7 @@ class _SelectedAppsSection extends StatelessWidget {
           ),
           if (showGlobalSelector) ...[
             const SizedBox(height: 12),
-            _AppsGrid(onAppToggle: onToggleApp),
+            FocusAppsGrid(onAppToggle: onToggleApp),
           ],
         ],
       ),
@@ -816,7 +884,6 @@ class _SelectedAppsHeader extends StatelessWidget {
               Text(
                 l10n.focusAppliesAllModes,
                 style: textTheme.bodySmall?.copyWith(
-                  fontSize: 12,
                   color: colorScheme.onSurfaceVariant,
                 ),
               ),
@@ -848,9 +915,10 @@ class _SelectedAppsHeader extends StatelessWidget {
 }
 
 class _IosSelectedAppsBanner extends StatelessWidget {
-  const _IosSelectedAppsBanner({required this.summary});
+  const _IosSelectedAppsBanner({required this.summary, required this.isLocked});
 
   final String summary;
+  final bool isLocked;
 
   @override
   Widget build(BuildContext context) {
@@ -860,12 +928,20 @@ class _IosSelectedAppsBanner extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: colorScheme.primary.withValues(alpha: 0.1),
+        color: isLocked
+            ? colorScheme.errorContainer.withValues(alpha: 0.32)
+            : colorScheme.primary.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(14),
+        border: isLocked
+            ? Border.all(color: colorScheme.error.withValues(alpha: 0.3))
+            : null,
       ),
       child: Row(
         children: [
-          const Text('📱', style: TextStyle(fontSize: 16)),
+          if (isLocked)
+            Icon(Icons.lock_rounded, size: 16, color: colorScheme.error)
+          else
+            const Text('📱', style: TextStyle(fontSize: 16)),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -887,11 +963,13 @@ class _SelectedAppsList extends StatelessWidget {
   const _SelectedAppsList({
     required this.apps,
     required this.iconBytesByPackage,
+    required this.isLocked,
     required this.onRemoveSelectedApp,
   });
 
   final List<_SelectedAppChipData> apps;
   final Map<String, Uint8List?> iconBytesByPackage;
+  final bool isLocked;
   final ValueChanged<_SelectedAppChipData> onRemoveSelectedApp;
 
   @override
@@ -908,6 +986,7 @@ class _SelectedAppsList extends StatelessWidget {
             key: ValueKey<String>('selected-${app.packageName}'),
             app: app,
             iconBytes: iconBytesByPackage[app.packageName],
+            isLocked: isLocked,
             onRemove: onRemoveSelectedApp,
           );
         },
@@ -921,11 +1000,13 @@ class _SelectedAppChip extends StatelessWidget {
     super.key,
     required this.app,
     required this.iconBytes,
+    required this.isLocked,
     required this.onRemove,
   });
 
   final _SelectedAppChipData app;
   final Uint8List? iconBytes;
+  final bool isLocked;
   final ValueChanged<_SelectedAppChipData> onRemove;
 
   @override
@@ -935,8 +1016,13 @@ class _SelectedAppChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: colorScheme.primary.withValues(alpha: 0.1),
+        color: isLocked
+            ? colorScheme.errorContainer.withValues(alpha: 0.32)
+            : colorScheme.primary.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(14),
+        border: isLocked
+            ? Border.all(color: colorScheme.error.withValues(alpha: 0.3))
+            : null,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -946,6 +1032,7 @@ class _SelectedAppChip extends StatelessWidget {
             iconBytes: iconBytes,
             size: 18,
             radius: 6,
+            isLocked: isLocked,
           ),
           const SizedBox(width: 8),
           Text(
@@ -1140,6 +1227,7 @@ class _ModeCardsSection extends StatelessWidget {
                   : null,
             ),
             _ModeCard(
+              marginBottom: 16,
               icon: Icons.child_care_outlined,
               iconBackground: colorScheme.error.withValues(alpha: 0.1),
               iconColor: colorScheme.error,
@@ -1154,6 +1242,14 @@ class _ModeCardsSection extends StatelessWidget {
                       color: colorScheme.error,
                     )
                   : null,
+            ),
+            _FocusNavCard(
+              icon: Icons.stay_current_portrait_outlined,
+              iconBackground: colorScheme.primary.withValues(alpha: 0.1),
+              iconColor: colorScheme.primary,
+              title: l10n.lockScreenOptionsTitle,
+              subtitle: l10n.lockScreenOptionsSubtitle,
+              onTap: () => LockScreenOptionsPopup.show(context),
             ),
           ],
         );
@@ -1191,6 +1287,76 @@ class _GlassCard extends StatelessWidget {
         ],
       ),
       child: child,
+    );
+  }
+}
+
+class _FocusNavCard extends StatelessWidget {
+  const _FocusNavCard({
+    required this.icon,
+    required this.iconBackground,
+    required this.iconColor,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final Color iconBackground;
+  final Color iconColor;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return _GlassCard(
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: iconBackground,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(icon, size: 20, color: iconColor),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.chevron_right_rounded,
+                color: colorScheme.onSurfaceVariant,
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -1253,7 +1419,6 @@ class _ModeCard extends StatelessWidget {
                     Text(
                       subtitle,
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        fontSize: 12,
                         color: colorScheme.onSurfaceVariant,
                       ),
                     ),
@@ -1314,7 +1479,6 @@ class _ModeStatusBanner extends StatelessWidget {
       child: Text(
         text,
         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-          fontSize: 11,
           color: color,
           fontWeight: FontWeight.w600,
         ),
@@ -1350,7 +1514,6 @@ class _NightTimePill extends StatelessWidget {
               Text(
                 label,
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  fontSize: 10,
                   color: colorScheme.onSurfaceVariant,
                 ),
               ),
@@ -1364,147 +1527,6 @@ class _NightTimePill extends StatelessWidget {
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _AppsGrid extends StatelessWidget {
-  const _AppsGrid({required this.onAppToggle});
-
-  final Future<void> Function(FocusInstalledApp app) onAppToggle;
-  static const int _maxRows = 5;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final colorScheme = Theme.of(context).colorScheme;
-    return Selector<FocusController, _AppsGridData>(
-      selector: (_, vm) => _AppsGridData(
-        isLoadingApps: vm.isLoadingApps,
-        apps: vm.installedApps,
-      ),
-      builder: (context, data, _) {
-        if (data.isLoadingApps) {
-          return Padding(
-            padding: const EdgeInsets.symmetric(vertical: 20),
-            child: Column(
-              children: [
-                const Center(child: CircularProgressIndicator()),
-                const SizedBox(height: 12),
-                Text(
-                  l10n.focusLoadingInstalledApps,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          );
-        }
-
-        if (data.apps.isEmpty) {
-          return Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Text(
-              l10n.focusNoInstalledAppsToShow,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: colorScheme.onSurfaceVariant,
-              ),
-            ),
-          );
-        }
-
-        final maxHeight = MediaQuery.sizeOf(context).height * 0.58;
-        return ClipRRect(
-          borderRadius: BorderRadius.circular(16),
-          child: SizedBox(
-            width: double.infinity,
-            height: maxHeight.clamp(280.0, 460.0),
-            child: GridView.builder(
-              scrollDirection: Axis.horizontal,
-              clipBehavior: Clip.hardEdge,
-              itemCount: data.apps.length,
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: _maxRows,
-                mainAxisSpacing: 8,
-                crossAxisSpacing: 8,
-                mainAxisExtent: 88,
-              ),
-              itemBuilder: (context, index) {
-                final app = data.apps[index];
-                return RepaintBoundary(
-                  key: ValueKey<String>('focus-app-${app.packageName}'),
-                  child: _GridAppTile(
-                    app: app,
-                    colorScheme: colorScheme,
-                    onTap: onAppToggle,
-                  ),
-                );
-              },
-            ),
-          ),
-        );
-      },
-    );
-  }
-}
-
-class _GridAppTile extends StatelessWidget {
-  const _GridAppTile({
-    required this.app,
-    required this.colorScheme,
-    required this.onTap,
-  });
-
-  final FocusInstalledApp app;
-  final ColorScheme colorScheme;
-  final Future<void> Function(FocusInstalledApp app) onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final selected = context.select<FocusController, bool>(
-      (vm) => vm.settings.selectedApps.containsKey(app.packageName),
-    );
-    final textStyle = Theme.of(
-      context,
-    ).textTheme.bodySmall?.copyWith(fontSize: 10, fontWeight: FontWeight.w500);
-    final selectedColor = colorScheme.primary.withValues(alpha: 0.15);
-    final unselectedColor = colorScheme.surfaceContainerHighest.withValues(
-      alpha: 0.5,
-    );
-    final selectedBorderColor = colorScheme.primary.withValues(alpha: 0.3);
-    return InkWell(
-      onTap: () => unawaited(onTap(app)),
-      borderRadius: BorderRadius.circular(14),
-      child: Ink(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
-          color: selected ? selectedColor : unselectedColor,
-          border: Border.all(
-            color: selected ? selectedBorderColor : Colors.transparent,
-          ),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            FocusAppIcon(
-              label: app.appName,
-              iconBytes: app.iconBytes,
-              size: 28,
-              radius: 10,
-            ),
-            const SizedBox(height: 6),
-            Text(
-              app.appName,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: textStyle,
-            ),
-          ],
         ),
       ),
     );
@@ -1535,6 +1557,7 @@ class _SelectedAppsData {
     required this.iconBytesByPackage,
     required this.isIosSelection,
     required this.iosSummary,
+    required this.isLocked,
   });
 
   factory _SelectedAppsData.fromVm(FocusController vm) {
@@ -1561,6 +1584,7 @@ class _SelectedAppsData {
       iconBytesByPackage: iconBytesByPackage,
       isIosSelection: isIosSelection,
       iosSummary: vm.selectedAppsSummary(),
+      isLocked: vm.isAppsLocked,
     );
   }
 
@@ -1568,6 +1592,7 @@ class _SelectedAppsData {
   final Map<String, Uint8List?> iconBytesByPackage;
   final bool isIosSelection;
   final String iosSummary;
+  final bool isLocked;
 
   @override
   bool operator ==(Object other) {
@@ -1576,7 +1601,8 @@ class _SelectedAppsData {
         listEquals(other.globalApps, globalApps) &&
         mapEquals(other.iconBytesByPackage, iconBytesByPackage) &&
         other.isIosSelection == isIosSelection &&
-        other.iosSummary == iosSummary;
+        other.iosSummary == iosSummary &&
+        other.isLocked == isLocked;
   }
 
   @override
@@ -1585,6 +1611,7 @@ class _SelectedAppsData {
     Object.hashAll(iconBytesByPackage.entries),
     isIosSelection,
     iosSummary,
+    isLocked,
   );
 }
 
@@ -1691,24 +1718,6 @@ class _ModesSectionData {
   );
 }
 
-class _AppsGridData {
-  const _AppsGridData({required this.isLoadingApps, required this.apps});
-
-  final bool isLoadingApps;
-  final List<FocusInstalledApp> apps;
-
-  @override
-  bool operator ==(Object other) {
-    if (identical(this, other)) return true;
-    return other is _AppsGridData &&
-        other.isLoadingApps == isLoadingApps &&
-        listEquals(other.apps, apps);
-  }
-
-  @override
-  int get hashCode => Object.hash(isLoadingApps, Object.hashAll(apps));
-}
-
 class _SelectedAppChipData {
   const _SelectedAppChipData({required this.packageName, required this.label});
 
@@ -1725,4 +1734,265 @@ class _SelectedAppChipData {
 
   @override
   int get hashCode => Object.hash(packageName, label);
+}
+
+class _DiagnosticAppLockButton extends StatelessWidget {
+  const _DiagnosticAppLockButton({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final colorScheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+      child: OutlinedButton.icon(
+        onPressed: onTap,
+        icon: Icon(Icons.bug_report_outlined, color: colorScheme.primary),
+        label: Text(l10n.focusDiagnosticButton),
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size.fromHeight(48),
+          foregroundColor: colorScheme.primary,
+          side: BorderSide(color: colorScheme.outlineVariant),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+enum _DiagnosticSheetPhase { idle, running, success, cancelled, blocked, failed }
+
+class _DiagnosticAppLockSheet extends StatefulWidget {
+  const _DiagnosticAppLockSheet({
+    required this.ensureAndroidBlocking,
+    required this.ensureIosScreenTime,
+  });
+
+  final Future<bool> Function() ensureAndroidBlocking;
+  final Future<bool> Function() ensureIosScreenTime;
+
+  @override
+  State<_DiagnosticAppLockSheet> createState() =>
+      _DiagnosticAppLockSheetState();
+}
+
+class _DiagnosticAppLockSheetState extends State<_DiagnosticAppLockSheet> {
+  _DiagnosticSheetPhase _phase = _DiagnosticSheetPhase.idle;
+  String? _blockTitle;
+  String? _blockBody;
+  bool _busy = false;
+  Timer? _ticker;
+  int _secondsLeft = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    final vm = context.read<FocusController>();
+    if (vm.isDiagnosticLockActive) {
+      _phase = _DiagnosticSheetPhase.running;
+      _syncCountdown(vm);
+      _startTicker();
+    }
+  }
+
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    super.dispose();
+  }
+
+  void _startTicker() {
+    _ticker?.cancel();
+    _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted) return;
+      final vm = context.read<FocusController>();
+      if (!vm.isDiagnosticLockActive) {
+        _ticker?.cancel();
+        setState(() {
+          _phase = _DiagnosticSheetPhase.success;
+          _secondsLeft = 0;
+        });
+        return;
+      }
+      _syncCountdown(vm);
+    });
+  }
+
+  void _syncCountdown(FocusController vm) {
+    final until = vm.diagnosticLockUntil;
+    final left = until == null
+        ? 0
+        : until.difference(DateTime.now()).inSeconds.clamp(0, 3600);
+    setState(() => _secondsLeft = left);
+  }
+
+  Future<void> _start() async {
+    if (_busy) return;
+    final l10n = AppLocalizations.of(context)!;
+    final vm = context.read<FocusController>();
+
+    if (!vm.hasSelectedApps) {
+      setState(() {
+        _phase = _DiagnosticSheetPhase.blocked;
+        _blockTitle = l10n.focusDiagnosticMissingAppsTitle;
+        _blockBody = l10n.focusDiagnosticMissingAppsBody;
+      });
+      return;
+    }
+
+    setState(() => _busy = true);
+    try {
+      if (defaultTargetPlatform == TargetPlatform.android) {
+        final ok = await widget.ensureAndroidBlocking();
+        if (!mounted) return;
+        if (!ok) {
+          setState(() {
+            _phase = _DiagnosticSheetPhase.blocked;
+            _blockTitle = l10n.focusDiagnosticMissingPermissionTitle;
+            _blockBody = l10n.focusDiagnosticMissingPermissionBodyAndroid;
+          });
+          return;
+        }
+      } else if (defaultTargetPlatform == TargetPlatform.iOS) {
+        final ok = await widget.ensureIosScreenTime();
+        if (!mounted) return;
+        if (!ok) {
+          setState(() {
+            _phase = _DiagnosticSheetPhase.blocked;
+            _blockTitle = l10n.focusDiagnosticMissingPermissionTitle;
+            _blockBody = l10n.focusDiagnosticMissingPermissionBodyIos;
+          });
+          return;
+        }
+      }
+
+      final result = await vm.startDiagnosticAppLockTest();
+      if (!mounted) return;
+      switch (result) {
+        case FocusDiagnosticStartResult.started:
+        case FocusDiagnosticStartResult.alreadyActive:
+          setState(() => _phase = _DiagnosticSheetPhase.running);
+          _syncCountdown(vm);
+          _startTicker();
+        case FocusDiagnosticStartResult.missingApps:
+          setState(() {
+            _phase = _DiagnosticSheetPhase.blocked;
+            _blockTitle = l10n.focusDiagnosticMissingAppsTitle;
+            _blockBody = l10n.focusDiagnosticMissingAppsBody;
+          });
+        case FocusDiagnosticStartResult.failed:
+          setState(() {
+            _phase = _DiagnosticSheetPhase.failed;
+            _blockTitle = l10n.focusDiagnosticFailedTitle;
+            _blockBody = l10n.focusDiagnosticFailedBody;
+          });
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _endEarly() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await context.read<FocusController>().endDiagnosticAppLockTest();
+      if (!mounted) return;
+      _ticker?.cancel();
+      setState(() => _phase = _DiagnosticSheetPhase.cancelled);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final colorScheme = Theme.of(context).colorScheme;
+    final vm = context.watch<FocusController>();
+    final sampleApp = vm.diagnosticSampleAppLabel;
+    final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
+
+    final String title;
+    final String body;
+    switch (_phase) {
+      case _DiagnosticSheetPhase.idle:
+        title = l10n.focusDiagnosticTitle;
+        body = sampleApp == null
+            ? l10n.focusDiagnosticIntro
+            : l10n.focusDiagnosticIntroWithApp(sampleApp);
+      case _DiagnosticSheetPhase.running:
+        title = l10n.focusDiagnosticTitle;
+        body = l10n.focusDiagnosticRunning(_secondsLeft);
+      case _DiagnosticSheetPhase.success:
+        title = l10n.focusDiagnosticSuccessTitle;
+        body = l10n.focusDiagnosticSuccessBody;
+      case _DiagnosticSheetPhase.cancelled:
+        title = l10n.focusDiagnosticCancelledTitle;
+        body = l10n.focusDiagnosticCancelledBody;
+      case _DiagnosticSheetPhase.blocked:
+        title = _blockTitle ?? l10n.focusDiagnosticMissingPermissionTitle;
+        body = _blockBody ?? l10n.focusDiagnosticFailedBody;
+      case _DiagnosticSheetPhase.failed:
+        title = _blockTitle ?? l10n.focusDiagnosticFailedTitle;
+        body = _blockBody ?? l10n.focusDiagnosticFailedBody;
+    }
+
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(20, 8, 20, 16 + bottomInset),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              body,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+                height: 1.4,
+              ),
+            ),
+            const SizedBox(height: 20),
+            if (_phase == _DiagnosticSheetPhase.idle)
+              FilledButton(
+                onPressed: _busy ? null : () => unawaited(_start()),
+                child: _busy
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Text(l10n.focusDiagnosticStart),
+              ),
+            if (_phase == _DiagnosticSheetPhase.running)
+              OutlinedButton(
+                onPressed: _busy ? null : () => unawaited(_endEarly()),
+                child: Text(l10n.focusDiagnosticEndEarly),
+              ),
+            if (_phase == _DiagnosticSheetPhase.success ||
+                _phase == _DiagnosticSheetPhase.cancelled ||
+                _phase == _DiagnosticSheetPhase.blocked ||
+                _phase == _DiagnosticSheetPhase.failed)
+              FilledButton(
+                onPressed: () => Navigator.of(context).maybePop(),
+                child: Text(l10n.focusDiagnosticClose),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }

@@ -6,81 +6,133 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hive_flutter/hive_flutter.dart';
-import 'package:media_kit/media_kit.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 
 import 'app/routes/app_router.dart';
+import 'core/analytics/meta_app_events_service.dart';
+import 'core/analytics/tiktok_app_events_service.dart';
 import 'core/constants/app_languages.dart';
 import 'core/logger/app_logging.dart';
 import 'core/logger/logger_service.dart';
+import 'core/logger/startup_handoff.dart';
+import 'core/logger/startup_probe.dart';
+import 'core/logger/timed_app_localizations_delegate.dart';
 import 'core/logger/trace_helpers.dart';
+import 'core/services/storage_service.dart';
 import 'core/services/app_notification_service.dart';
 import 'core/services/daily_refresh_service.dart';
+import 'core/services/firebase_push_service.dart';
 import 'core/services/locale_service.dart';
+import 'core/services/prayer_alarm_service.dart';
+import 'core/services/prayer_live_activity_service.dart';
+import 'core/services/quran_translation_service.dart';
 import 'core/services/theme_service.dart';
 import 'core/services/user_profile_service.dart';
 import 'core/services/widget_sync_service.dart';
 import 'core/superwall/app_superwall.dart';
 import 'core/theme/app_theme.dart';
 import 'features/focus/viewmodel/focus_controller.dart';
-import 'features/home/view/settings/app_demo_video_manager.dart';
+import 'features/home/services/prayer_settings_service.dart';
 import 'features/tasbih/data/tasbih_local_repository.dart';
 import 'l10n/app_localizations.dart';
 
 Future<void> main() async {
-  runZonedGuarded(
-    () async {
-      WidgetsFlutterBinding.ensureInitialized();
-      MediaKit.ensureInitialized();
+  runZonedGuarded(() async {
+    StartupProbe.start();
+    WidgetsFlutterBinding.ensureInitialized();
+    StartupProbe.mark('1_WidgetsFlutterBinding.ensureInitialized');
 
-      final startupWatch = Stopwatch()..start();
-      await LoggerService.instance.initialize();
-      AppLogging.installFrameworkHooks();
-      LoggerService.instance.info(
-        'STARTUP',
-        'binding + logger hooks installed ${startupWatch.elapsedMilliseconds}ms',
-      );
+    // Logger file I/O must not block first frame (see LoggerService.initialize).
+    unawaited(LoggerService.instance.initialize());
+    AppLogging.installFrameworkHooks();
+    StartupProbe.mark('2_logger hooks installed');
 
-      await TraceHelpers.traceDatabase(
-        'hive_init',
-        () => Hive.initFlutter(),
-        logSuccess: true,
+    try {
+      StartupProbe.detail(
+        'Hive: probing path_provider.getApplicationDocumentsDirectory',
       );
-      LoggerService.instance.info(
-        'STARTUP',
-        'Hive.initFlutter done ${startupWatch.elapsedMilliseconds}ms',
-      );
+      final docs = await getApplicationDocumentsDirectory();
+      StartupProbe.detail('Hive: path_provider OK path=${docs.path}');
+      final hive = Hive.initFlutter();
+      final onboarding = StorageService.warmOnboardingCompleted();
+      await hive;
+      StartupProbe.mark('3_Hive.initFlutter done');
+      try {
+        await onboarding;
+        StartupProbe.mark('onboardingCompleted warmed');
+      } catch (e) {
+        debugPrint('[STARTUP] onboardingCompleted warm failed: $e');
+      }
+    } catch (e, st) {
+      debugPrint('[STARTUP] Hive.initFlutter / path_provider FAILED: $e');
+      debugPrint('[STARTUP] stack:\n$st');
+      rethrow;
+    }
 
-      // Pre-warm subscription notifier from local cache so premium gates can
-      // open immediately on cold start without showing the loader.
-      unawaited(AppSuperwall.loadCachedState());
+    // Pre-warm subscription notifier from local cache so premium gates can
+    // open immediately on cold start without showing the loader.
+    unawaited(AppSuperwall.loadCachedState());
 
-      /// Configure Superwall ONCE in the background. Splash must not block on it —
-      /// premium gates will wait for [AppSuperwall.configure] when first invoked.
-      unawaited(
-        TraceHelpers.traceAsync(
-          'STARTUP',
-          'AppSuperwall.configure (background)',
-          AppSuperwall.configure,
-          logSuccess: true,
-        ),
-      );
+    runApp(const DeenlyApp());
+    StartupProbe.mark('4_runApp');
 
-      runApp(const DeenlyApp());
-      LoggerService.instance.info(
-        'STARTUP',
-        'runApp scheduled ${startupWatch.elapsedMilliseconds}ms',
-      );
-      unawaited(_initializeServices());
-    },
-    AppLogging.recordZoneError,
-  );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      StartupProbe.mark('5_first Flutter frame');
+      StartupProbe.dumpSummary();
+    });
+
+    // Alarms / translations after the first Home (or onboarding) paint.
+    // Superwall.configure spawns WKWebView — wait until Home secondary + verse
+    // transition frames have drained (homeUiQuiet), not merely first idle.
+    unawaited(
+      StartupHandoff.firstDestinationFrame.then((_) {
+        StartupProbe.detail(
+          '_initializeServices: after first destination frame',
+        );
+        unawaited(_initializeServices());
+      }),
+    );
+    unawaited(
+      StartupHandoff.homeUiQuiet.then((_) async {
+        StartupProbe.mark('Superwall.configure scheduled (after home UI quiet)');
+        try {
+          await TraceHelpers.traceAsync(
+            'STARTUP',
+            'AppSuperwall.configure (after home UI quiet)',
+            AppSuperwall.configure,
+            logSuccess: true,
+          );
+        } finally {
+          StartupHandoff.notifyHomeChromeAnimationsAllowed();
+          StartupProbe.mark('Home chrome animations allowed (post-Superwall)');
+        }
+      }),
+    );
+  }, AppLogging.recordZoneError);
 }
 
 Future<void> _initializeServices() async {
+  StartupProbe.detail('_initializeServices: begin');
+  // Analytics SDKs — never block startup; no-op without credentials.
+  unawaited(TikTokAppEventsService.initialize());
+  unawaited(() async {
+    final ok = await MetaAppEventsService.initialize();
+    if (ok) {
+      await MetaAppEventsService.trackAppLaunch();
+    }
+  }());
   unawaited(TasbihLocalRepository.instance.ensureInitialized());
   unawaited(DailyRefreshService.instance.initialize());
-  unawaited(AppNotificationService.instance.initialize());
+  // Local prayer/Focus alerts first, then FCM (no-ops without Firebase config).
+  unawaited(() async {
+    await AppNotificationService.instance.initialize();
+    await FirebasePushService.instance.initialize();
+  }());
+  unawaited(PrayerAlarmService.instance.initialize());
+  QuranTranslationService.attachLifecycleRetry();
+  unawaited(QuranTranslationService.ensureDefaultTranslationInBackground());
+  StartupProbe.detail('_initializeServices: scheduled');
 }
 
 class DeenlyApp extends StatefulWidget {
@@ -91,57 +143,69 @@ class DeenlyApp extends StatefulWidget {
 }
 
 class _DeenlyAppState extends State<DeenlyApp> {
-  late final GoRouter _router = createAppRouter();
+  late final GoRouter _router;
+
+  @override
+  void initState() {
+    super.initState();
+    StartupProbe.mark('DeenlyApp.initState begin');
+    _router = StartupProbe.timeSync('createAppRouter()', createAppRouter);
+    StartupProbe.mark('DeenlyApp.initState end');
+  }
 
   @override
   Widget build(BuildContext context) {
-    return MultiProvider(
+    StartupProbe.mark('DeenlyApp.build begin');
+    final tree = MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => LocaleService()),
         ChangeNotifierProvider(create: (_) => ThemeService()),
         ChangeNotifierProvider(create: (_) => UserProfileService()),
+        ChangeNotifierProvider(create: (_) => PrayerSettingsService()),
         ChangeNotifierProvider(create: (_) => FocusController()),
-        ChangeNotifierProvider(create: (_) => AppDemoVideoManager()),
       ],
-      child: _AppLifecycleObserver(
-        child: _DeenlyMaterialApp(router: _router),
-      ),
+      child: _AppLifecycleObserver(child: _DeenlyMaterialApp(router: _router)),
     );
+    StartupProbe.mark('DeenlyApp.build end');
+    return tree;
   }
 }
 
 class _AppLifecycleObserver extends StatefulWidget {
-  const _AppLifecycleObserver({
-    required this.child,
-  });
-
+  const _AppLifecycleObserver({required this.child});
+  //
   final Widget child;
 
   @override
-  State<_AppLifecycleObserver> createState() =>
-      _AppLifecycleObserverState();
+  State<_AppLifecycleObserver> createState() => _AppLifecycleObserverState();
 }
 
-class _AppLifecycleObserverState
-    extends State<_AppLifecycleObserver>
+class _AppLifecycleObserverState extends State<_AppLifecycleObserver>
     with WidgetsBindingObserver {
   @override
   void initState() {
+    StartupProbe.mark('_AppLifecycleObserver.initState begin');
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     AppSuperwall.subscriptionActiveNotifier.addListener(
       _handleSubscriptionChanged,
     );
-    // [DashboardScreen] lazy-builds non-selected tabs as [SizedBox.shrink], so
-    // [FocusTabScreen] (and its post-frame [FocusController.initialize]) never
-    // runs until the user opens Focus. Home reads the same controller for the
-    // lock/unlock card — warm it once after first frame so UI matches storage
-    // without blocking the initial build (heavy work stays async in the controller).
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      unawaited(context.read<FocusController>().initialize());
-      unawaited(_syncSubscriptionAndDisableFocusModesIfNeeded());
-    });
+    unawaited(
+      StartupHandoff.firstDestinationFrame.then((_) {
+        if (!mounted) return;
+        StartupProbe.detail(
+          '_AppLifecycleObserver: FocusController.initialize after Home',
+        );
+        unawaited(context.read<FocusController>().initialize());
+      }),
+    );
+    unawaited(
+      StartupHandoff.homeUiQuiet.then((_) {
+        if (!mounted) return;
+        unawaited(_syncSubscriptionAndDisableFocusModesIfNeeded());
+      }),
+    );
+    StartupProbe.mark('_AppLifecycleObserver.initState end');
   }
 
   @override
@@ -194,6 +258,7 @@ class _AppLifecycleObserverState
 
     unawaited(context.read<FocusController>().refresh());
     unawaited(WidgetSyncService.instance.syncTimeline());
+    unawaited(PrayerLiveActivityService.instance.syncFromStorage());
   }
 
   Future<void> _syncSubscriptionAndDisableFocusModesIfNeeded() async {
@@ -213,43 +278,65 @@ class _AppLifecycleObserverState
 
   @override
   Widget build(BuildContext context) {
+    StartupProbe.markOnce('_AppLifecycleObserver.build');
     return widget.child;
   }
 }
 
 class _DeenlyMaterialApp extends StatelessWidget {
-  const _DeenlyMaterialApp({
-    required this.router,
-  });
+  const _DeenlyMaterialApp({required this.router});
 
   final GoRouter router;
 
   @override
   Widget build(BuildContext context) {
+    StartupProbe.mark('_DeenlyMaterialApp.build begin');
     return ScreenUtilInit(
       designSize: const Size(390, 844),
       minTextAdapt: true,
       splitScreenMode: true,
       builder: (context, child) {
+        StartupProbe.markOnce('ScreenUtilInit.builder');
         final locale = context.select<LocaleService, Locale?>(
-              (service) => service.locale,
+          (service) => service.locale,
         );
 
         final themeMode = context.select<ThemeService, ThemeMode>(
-              (service) => service.themeMode,
+          (service) => service.themeMode,
         );
+        final platformDark =
+            MediaQuery.maybePlatformBrightnessOf(context) == Brightness.dark;
+        final useDark = switch (themeMode) {
+          ThemeMode.dark => true,
+          ThemeMode.light => false,
+          ThemeMode.system => platformDark,
+        };
+        // Building both Material 3 ThemeData objects on the first inflate
+        // was ~half of the DeenlyApp.build → SplashScreen gap. The other
+        // brightness is warmed after the first frame.
+        final theme = useDark ? AppTheme.dark : AppTheme.light;
+        StartupProbe.markOnce('MaterialApp.router themes ready');
+        AppTheme.warmUnusedAfterFirstFrame(useDark: useDark);
 
         return MaterialApp.router(
           title: 'Deenly',
           debugShowCheckedModeBanner: false,
-          theme: AppTheme.light,
-          darkTheme: AppTheme.dark,
+          theme: theme,
+          darkTheme: theme,
           themeMode: themeMode,
           locale: locale,
-          localizationsDelegates:
-          AppLocalizations.localizationsDelegates,
+          localizationsDelegates: [
+            const TimedAppLocalizationsDelegate(),
+            ...AppLocalizations.localizationsDelegates.skip(1),
+          ],
           supportedLocales: kSupportedLocales,
           routerConfig: router,
+          builder: (context, child) {
+            StartupProbe.markOnce(
+              'MaterialApp.builder (after l10n; before/with router child)',
+            );
+            return child ?? const SizedBox.shrink();
+          },
         );
       },
     );
